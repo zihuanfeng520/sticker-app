@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StickerHub</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_stickers">Stickers</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_repos">Repos</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_info">Info</string>
+    <string name="action_select">Select</string>
+    <string name="action_select_all">Select All</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_open_with">Open with Another App</string>
+    <string name="action_show_in_folder">Show in Folder</string>
+    <string name="action_sync_now">Sync Now</string>
+    <string name="action_sync_all">Sync All</string>
+    <string name="action_stop_sync">Cancel Sync</string>
+    <string name="action_add_repo">Add Repository</string>
+    <string name="action_refresh">Refresh</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Choose Sticker Root Folder</string>
+    <string name="setup_subtitle">StickerHub recursively reads all images, GIFs, and videos inside this folder and syncs subscribed GitHub repositories into it.</string>
+    <string name="setup_hint_title">Folder Recommendation</string>
+    <string name="setup_hint_body">Due to Android security restrictions, you cannot pick the storage root, Download root, or system directories. Create a dedicated folder such as Pictures/Stickers.</string>
+    <string name="setup_pick_folder">Choose Folder</string>
+    <string name="setup_scanning">Building index</string>
+    <string name="setup_error_invalid_root">This folder cannot be used. Choose a dedicated subfolder rather than the storage root or Download root.</string>
+    <string name="setup_error_not_writable">This folder does not support creating files. Choose a standard local storage folder.</string>
+    <string name="setup_error_permission_lost">Access to the root folder was revoked. Please choose the folder again.</string>
+
+    <!-- Browse -->
+    <string name="browse_root_name">All Stickers</string>
+    <string name="browse_folders_section">Folders</string>
+    <string name="browse_stickers_section">Stickers</string>
+    <string name="browse_empty_title">No Stickers Yet</string>
+    <string name="browse_empty_body">Subscribe to a GitHub repository in Repos, or place images and videos into the root folder and pull to refresh.</string>
+    <string name="browse_empty_subfolder">No supported media files in this subfolder.</string>
+    <string name="browse_go_repos">Add a Repository</string>
+    <string name="browse_scanning_progress">Scanning, %1$d indexed</string>
+    <string name="browse_sort_title">Sort Order</string>
+    <string name="browse_repo_badge">Repo</string>
+    <string name="browse_selected_count">%1$d selected</string>
+    <string name="browse_deleted_count">Deleted %1$d files</string>
+    <string name="browse_folder_deleted">Folder deleted</string>
+
+    <!-- Plurals -->
+    <plurals name="file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <plurals name="delete_files_title">
+        <item quantity="one">Delete %1$d File</item>
+        <item quantity="other">Delete %1$d Files</item>
+    </plurals>
+    <plurals name="delete_files_message">
+        <item quantity="one">Permanently delete this file from your device? This cannot be undone and does not modify GitHub.</item>
+        <item quantity="other">Permanently delete these %1$d files from your device? This cannot be undone and does not modify GitHub.</item>
+    </plurals>
+
+    <!-- Delete dialogs -->
+    <string name="delete_single_title">Delete Sticker</string>
+    <string name="delete_single_message">Delete "%1$s" from this device? This cannot be undone and does not modify GitHub.</string>
+    <string name="delete_folder_title">Delete Folder</string>
+    <string name="delete_folder_message">Delete "%1$s" and all %2$d files inside from this device? This cannot be undone and does not modify GitHub.</string>
+    <string name="delete_repo_folder_checkbox">Also remove repository subscription</string>
+
+    <!-- Media badges & preview -->
+    <string name="badge_gif">GIF</string>
+    <string name="badge_video">Video</string>
+    <string name="preview_unsupported">Preview is unavailable on this device, but sharing still works</string>
+    <string name="video_playback_error">Unable to play this video format. Try opening it with another app.</string>
+
+    <!-- Clipboard & Share -->
+    <string name="clipboard_copied">Copied to clipboard. Use Share if pasting is unsupported</string>
+    <string name="clipboard_copy_failed">Copy failed. Please use Share instead</string>
+    <string name="share_chooser_title">Share Sticker</string>
+    <string name="share_quick_apps">Quick Share</string>
+    <string name="share_system_more">More Options</string>
+    <string name="share_large_file_warning_title">Large File</string>
+    <string name="share_large_gif_warning">This GIF exceeds %1$d MB. Some chat apps may fail to send or compress it. Continue anyway?</string>
+    <string name="share_large_video_warning">This video exceeds %1$d MB. Some chat apps may restrict sending it. Continue anyway?</string>
+    <string name="share_continue">Continue Sharing</string>
+    <string name="share_open_with_failed">No compatible app found to open this file</string>
+
+    <!-- Viewer & Info -->
+    <string name="viewer_page_counter">%1$d / %2$d</string>
+    <string name="info_title">File Info</string>
+    <string name="info_name">Name</string>
+    <string name="info_size">Size</string>
+    <string name="info_modified">Modified</string>
+    <string name="info_rel_path">Local Path</string>
+    <string name="info_media_type">Type</string>
+    <string name="info_source_repo">Source Repo</string>
+    <string name="info_remote_path">Remote Path</string>
+    <string name="info_sync_status">Sync Status</string>
+    <string name="info_source_local">Local File</string>
+    <string name="sync_state_synced">Synced</string>
+    <string name="sync_state_pending">Pending</string>
+    <string name="sync_state_failed">Failed</string>
+    <string name="sync_state_remote_removed">Removed remotely (kept locally)</string>
+    <string name="sync_state_user_deleted">Deleted by user</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search folders or files</string>
+    <string name="search_scope_all">All Folders</string>
+    <string name="search_scope_current">Current Folder</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_image">Images</string>
+    <string name="search_filter_gif">GIFs</string>
+    <string name="search_filter_video">Videos</string>
+    <string name="search_recent_title">Recent Searches</string>
+    <string name="search_clear_recent">Clear History</string>
+    <string name="search_empty_title">No Results Found</string>
+    <string name="search_empty_body">Try shorter keywords or adjust the scope and media type filter.</string>
+    <string name="search_idle_title">Search Stickers and Folders</string>
+    <string name="search_idle_body">Matches names across languages and symbols. Separate multiple keywords with spaces.</string>
+    <string name="search_limit_notice">Showing the first %1$d matches. Refine your keywords for narrower results.</string>
+
+    <!-- Repos -->
+    <string name="repos_title">GitHub Repos</string>
+    <string name="repos_empty_title">No Repositories Yet</string>
+    <string name="repos_empty_body">Add a GitHub sticker repository to incrementally sync images, GIFs, and videos into your root folder.</string>
+    <string name="repo_never_synced">Never synced</string>
+    <string name="repo_last_synced">Last sync: %1$s</string>
+    <string name="repo_sync_status_ok">Up to date</string>
+    <string name="repo_sync_status_syncing">Syncing</string>
+    <string name="repo_sync_status_failed">Sync failed</string>
+    <string name="repo_sync_status_cancelled">Cancelled</string>
+    <string name="repo_sync_progress_count">%1$d / %2$d</string>
+    <string name="repo_sync_progress_preparing">Checking for updates</string>
+    <string name="repo_sync_progress_listing">Reading file tree</string>
+
+    <!-- Repo Edit -->
+    <string name="repo_edit_add_title">Add Repository</string>
+    <string name="repo_edit_title">Edit Repository</string>
+    <string name="repo_field_url">GitHub Repository URL</string>
+    <string name="repo_field_url_hint">https://github.com/owner/repo</string>
+    <string name="repo_field_branch">Branch (Optional)</string>
+    <string name="repo_field_branch_hint">Leave blank to use default branch</string>
+    <string name="repo_field_folder">Local Folder Name</string>
+    <string name="repo_field_folder_hint">Created inside the root folder</string>
+    <string name="repo_field_token">Personal Access Token (Required for private repos)</string>
+    <string name="repo_field_token_hint">Encrypted locally with Android Keystore</string>
+    <string name="repo_field_token_keep_hint">Token saved. Leave blank to keep or enter a new one</string>
+    <string name="repo_token_show">Show Token</string>
+    <string name="repo_token_hide">Hide Token</string>
+    <string name="repo_test_connection">Test Connection</string>
+    <string name="repo_testing">Testing</string>
+    <string name="repo_test_success">Connected. Default branch: %1$s</string>
+    <string name="repo_error_url_invalid">Enter a valid GitHub repository URL, e.g. https://github.com/owner/repo</string>
+    <string name="repo_error_folder_empty">Enter a local folder name</string>
+    <string name="repo_error_folder_duplicate">This folder name is already used by another repository</string>
+
+    <!-- Repo Detail -->
+    <string name="repo_detail_title">Repository Details</string>
+    <string name="repo_detail_branch">Branch: %1$s</string>
+    <string name="repo_detail_branch_default">Default branch</string>
+    <string name="repo_detail_folder">Local Folder: %1$s</string>
+    <string name="repo_detail_summary_title">Sync Summary</string>
+    <string name="repo_detail_synced_count">Synced: %1$d</string>
+    <string name="repo_detail_remote_removed">Removed remotely (kept locally): %1$d</string>
+    <string name="repo_detail_user_deleted">Deleted by user: %1$d</string>
+    <string name="repo_detail_failed_count">Failed items: %1$d</string>
+    <string name="repo_detail_last_result">Added %1$d, Updated %2$d, Skipped %3$d, Failed %4$d</string>
+    <string name="repo_detail_restore_deleted">Restore Deleted Items</string>
+    <string name="repo_detail_restore_confirm_title">Restore Deleted Items</string>
+    <string name="repo_detail_restore_confirm_message">Mark %1$d locally deleted items as pending so they download again on the next sync?</string>
+    <string name="repo_detail_restored_notice">Restored %1$d items. Tap Sync Now to download</string>
+    <string name="repo_detail_failed_section">Failed Files</string>
+    <string name="repo_detail_retry_failed">Retry Failed</string>
+    <string name="repo_detail_remove">Remove Repository</string>
+    <string name="repo_detail_remove_title">Remove Repository</string>
+    <string name="repo_detail_remove_message">Remove subscription settings for "%1$s"?</string>
+    <string name="repo_detail_remove_with_files">Also delete downloaded files for this repository</string>
+    <string name="repo_detail_token_missing_banner">The saved token could not be decrypted or is missing. Open Edit to re-enter it.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_storage">Storage &amp; Index</string>
+    <string name="settings_section_appearance">Appearance &amp; Browsing</string>
+    <string name="settings_section_sync">Sync</string>
+    <string name="settings_section_other">System &amp; About</string>
+    <string name="settings_root_folder">Root Folder</string>
+    <string name="settings_root_folder_change">Change</string>
+    <string name="settings_rescan">Rescan Index</string>
+    <string name="settings_rescan_summary">Scan the root folder and refresh the local index</string>
+    <string name="settings_rescan_started">Rescan started</string>
+    <string name="settings_clear_cache">Clear Cache</string>
+    <string name="settings_cache_size">Using %1$s</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic Color</string>
+    <string name="settings_dynamic_color_summary">Match system wallpaper accent (Android 12+)</string>
+    <string name="settings_thumb_size">Thumbnail Size</string>
+    <string name="settings_thumb_small">Small</string>
+    <string name="settings_thumb_medium">Medium</string>
+    <string name="settings_thumb_large">Large</string>
+    <string name="settings_preview_bg">Preview Background</string>
+    <string name="settings_preview_bg_checker">Checkerboard</string>
+    <string name="settings_preview_bg_auto">Match Theme</string>
+    <string name="settings_preview_bg_light">Light</string>
+    <string name="settings_preview_bg_dark">Dark</string>
+    <string name="settings_grid_animate_gif">Animate GIFs in Grid</string>
+    <string name="settings_grid_animate_gif_summary">Keep off to save battery and scroll smoothly</string>
+    <string name="settings_default_sort">Default Sort</string>
+    <string name="sort_name_asc">Name (A to Z, Natural)</string>
+    <string name="sort_name_desc">Name (Z to A, Natural)</string>
+    <string name="sort_date_desc">Date Modified (Newest)</string>
+    <string name="sort_date_asc">Date Modified (Oldest)</string>
+    <string name="settings_wifi_only">Download on Wi-Fi Only</string>
+    <string name="settings_wifi_only_summary">Avoid cellular data when syncing stickers</string>
+    <string name="settings_auto_sync">Background Sync</string>
+    <string name="settings_auto_sync_off">Off</string>
+    <string name="settings_auto_sync_12h">Every 12 hours</string>
+    <string name="settings_auto_sync_24h">Every 24 hours</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Follow System</string>
+    <string name="settings_language_zh_tw">繁體中文</string>
+    <string name="settings_language_zh_cn">简体中文</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ja">日本語</string>
+    <string name="settings_about">About StickerHub</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_sync_progress_name">Sync Progress</string>
+    <string name="notif_channel_sync_progress_desc">Shows progress while syncing GitHub repositories</string>
+    <string name="notif_channel_sync_result_name">Sync Results</string>
+    <string name="notif_channel_sync_result_desc">Notifies when repository sync finishes or fails</string>
+    <string name="notif_sync_title">Syncing %1$s</string>
+    <string name="notif_sync_progress">Completed %1$d / %2$d files</string>
+    <string name="notif_sync_preparing">Checking for remote updates</string>
+    <string name="notif_sync_done_title">%1$s synced</string>
+    <string name="notif_sync_done_body">Added %1$d, Updated %2$d, Skipped %3$d, Failed %4$d</string>
+    <string name="notif_sync_uptodate_body">Already up to date</string>
+    <string name="notif_sync_failed_title">%1$s sync failed</string>
+
+    <!-- AppError messages -->
+    <string name="error_network_unavailable">No network connection. Check your connection and try again.</string>
+    <string name="error_wifi_required">Wi-Fi only mode is enabled and Wi-Fi is not connected.</string>
+    <string name="error_timeout">Connection timed out. Please try again later.</string>
+    <string name="error_token_invalid">Token is invalid or expired. Update it in repository settings.</string>
+    <string name="error_token_missing">Saved token is missing. Please re-enter it.</string>
+    <string name="error_repo_not_found_no_token">Repository not found or private. Add a token if it is private.</string>
+    <string name="error_repo_not_found_with_token">Token lacks read access, or the repository or branch name is incorrect.</string>
+    <string name="error_rate_limited">GitHub API rate limit reached. Try again in about %1$d min, or add a token to raise the limit.</string>
+    <string name="error_storage_full">Device storage is full. Free up space and retry.</string>
+    <string name="error_permission_lost">Root folder access was lost. Please reselect the root folder.</string>
+    <string name="error_disk_write">Failed to write file. Check available storage and folder access.</string>
+    <string name="error_repo_too_large">Repository contains too many files to index completely.</string>
+    <string name="error_lfs_unsupported">This file is a Git LFS pointer, which is not supported in this version.</string>
+    <string name="error_size_mismatch">Downloaded file size did not match expected size. Please retry.</string>
+    <string name="error_cancelled">Sync cancelled.</string>
+    <string name="error_unknown">An unexpected error occurred. Please try again.</string>
+</resources>

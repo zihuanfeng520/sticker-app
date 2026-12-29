@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stickerhub.BuildConfig
 import app.stickerhub.R
@@ -69,7 +71,38 @@ private enum class SettingsDialogKind {
     THUMB_SIZE,
     PREVIEW_BG,
     SORT_ORDER,
-    AUTO_SYNC
+    AUTO_SYNC,
+    LANGUAGE
+}
+
+private enum class AppLanguageOption(val tag: String) {
+    SYSTEM(""),
+    ZH_TW("zh-TW"),
+    ZH_CN("zh-CN"),
+    EN("en"),
+    JA("ja")
+}
+
+private fun currentAppLanguage(): AppLanguageOption {
+    val locales = AppCompatDelegate.getApplicationLocales()
+    if (locales.isEmpty) return AppLanguageOption.SYSTEM
+    val tag = locales.toLanguageTags()
+    return when {
+        tag.startsWith("zh-CN", ignoreCase = true) || tag.startsWith("zh-Hans", ignoreCase = true) -> AppLanguageOption.ZH_CN
+        tag.startsWith("zh", ignoreCase = true) -> AppLanguageOption.ZH_TW
+        tag.startsWith("en", ignoreCase = true) -> AppLanguageOption.EN
+        tag.startsWith("ja", ignoreCase = true) -> AppLanguageOption.JA
+        else -> AppLanguageOption.SYSTEM
+    }
+}
+
+private fun applyAppLanguage(option: AppLanguageOption) {
+    val locales = if (option.tag.isEmpty()) {
+        LocaleListCompat.getEmptyLocaleList()
+    } else {
+        LocaleListCompat.forLanguageTags(option.tag)
+    }
+    AppCompatDelegate.setApplicationLocales(locales)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -240,12 +273,12 @@ fun SettingsScreen(
 
             // System & About
             SettingsSection(title = stringResource(R.string.settings_section_other)) {
+                val activeLanguage = currentAppLanguage()
                 SettingsRow(
                     title = stringResource(R.string.settings_language),
-                    subtitle = stringResource(R.string.settings_language_fixed),
-                    trailingText = stringResource(R.string.settings_language_zh_tw),
-                    enabled = false,
-                    onClick = {}
+                    subtitle = languageLabel(activeLanguage),
+                    showChevron = true,
+                    onClick = { activeDialog = SettingsDialogKind.LANGUAGE }
                 )
                 SettingsDivider()
                 SettingsRow(
@@ -318,6 +351,18 @@ fun SettingsScreen(
                 onSelect = {
                     viewModel.setAutoSyncInterval(it)
                     activeDialog = null
+                },
+                onDismiss = { activeDialog = null }
+            )
+        }
+        SettingsDialogKind.LANGUAGE -> {
+            SingleChoiceDialog(
+                title = stringResource(R.string.settings_language),
+                options = AppLanguageOption.entries.map { it to languageLabel(it) },
+                selected = currentAppLanguage(),
+                onSelect = {
+                    activeDialog = null
+                    applyAppLanguage(it)
                 },
                 onDismiss = { activeDialog = null }
             )
@@ -533,4 +578,13 @@ private fun autoSyncLabel(interval: AutoSyncInterval): String = when (interval) 
     AutoSyncInterval.OFF -> stringResource(R.string.settings_auto_sync_off)
     AutoSyncInterval.HOURS_12 -> stringResource(R.string.settings_auto_sync_12h)
     AutoSyncInterval.HOURS_24 -> stringResource(R.string.settings_auto_sync_24h)
+}
+
+@Composable
+private fun languageLabel(option: AppLanguageOption): String = when (option) {
+    AppLanguageOption.SYSTEM -> stringResource(R.string.settings_language_system)
+    AppLanguageOption.ZH_TW -> stringResource(R.string.settings_language_zh_tw)
+    AppLanguageOption.ZH_CN -> stringResource(R.string.settings_language_zh_cn)
+    AppLanguageOption.EN -> stringResource(R.string.settings_language_en)
+    AppLanguageOption.JA -> stringResource(R.string.settings_language_ja)
 }

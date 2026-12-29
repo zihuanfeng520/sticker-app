@@ -33,10 +33,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -135,48 +135,49 @@ fun RepoEditScreen(
                 .graphicsLayer { translationX = shakeOffset.value },
             verticalArrangement = Arrangement.spacedBy(Dimens.Space16)
         ) {
-            // Filled tonal fields with bottom indicator line (Spec 8.1.A accessibility)
-            val fieldColors = TextFieldDefaults.colors(
+            // Clean rounded tonal fields with 3:1 accessible boundary and crisp focus ring
+            val fieldColors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                unfocusedIndicatorColor = MaterialTheme.colorScheme.outline
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
             )
+            val fieldShape = RoundedCornerShape(Dimens.RadiusThumbnail)
 
-            TextField(
+            OutlinedTextField(
                 value = state.url,
                 onValueChange = viewModel::updateUrl,
                 label = { Text(stringResource(R.string.repo_field_url)) },
                 placeholder = { Text(stringResource(R.string.repo_field_url_hint)) },
                 singleLine = true,
-                shape = RoundedCornerShape(topStart = Dimens.RadiusThumbnail, topEnd = Dimens.RadiusThumbnail),
+                shape = fieldShape,
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            TextField(
+            OutlinedTextField(
                 value = state.branch,
                 onValueChange = viewModel::updateBranch,
                 label = { Text(stringResource(R.string.repo_field_branch)) },
                 placeholder = { Text(stringResource(R.string.repo_field_branch_hint)) },
                 singleLine = true,
-                shape = RoundedCornerShape(topStart = Dimens.RadiusThumbnail, topEnd = Dimens.RadiusThumbnail),
+                shape = fieldShape,
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            TextField(
+            OutlinedTextField(
                 value = state.folderName,
                 onValueChange = viewModel::updateFolderName,
                 label = { Text(stringResource(R.string.repo_field_folder)) },
                 placeholder = { Text(stringResource(R.string.repo_field_folder_hint)) },
                 singleLine = true,
-                shape = RoundedCornerShape(topStart = Dimens.RadiusThumbnail, topEnd = Dimens.RadiusThumbnail),
+                shape = fieldShape,
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            TextField(
+            OutlinedTextField(
                 value = state.token,
                 onValueChange = viewModel::updateToken,
                 label = { Text(stringResource(R.string.repo_field_token)) },
@@ -211,7 +212,7 @@ fun RepoEditScreen(
                         )
                     }
                 },
-                shape = RoundedCornerShape(topStart = Dimens.RadiusThumbnail, topEnd = Dimens.RadiusThumbnail),
+                shape = fieldShape,
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )

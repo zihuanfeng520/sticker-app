@@ -89,8 +89,11 @@ class SyncWorker(
             }
         } catch (ae: AppErrorException) {
             val err = ae.appError
-            val isTransient = err == AppError.Timeout || err == AppError.NetworkUnavailable
-            if (isTransient && runAttemptCount < 2) {
+            val isTransient = err == AppError.Timeout ||
+                err == AppError.NetworkUnavailable ||
+                err == AppError.WifiRequired
+            if (isTransient && runAttemptCount < MAX_AUTO_RETRIES) {
+                // WorkManager respects network constraints and resumes remaining PENDING items automatically
                 Result.retry()
             } else {
                 notifications.showFailedNotification(repoId, repo.folderName, err)
@@ -103,6 +106,7 @@ class SyncWorker(
     }
 
     companion object {
+        private const val MAX_AUTO_RETRIES = 6
         const val KEY_REPO_ID = "repo_id"
         const val KEY_PHASE = "phase"
         const val KEY_COMPLETED = "completed"

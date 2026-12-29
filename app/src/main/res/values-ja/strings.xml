@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StickerHub</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_stickers">スタンプ</string>
+    <string name="nav_search">検索</string>
+    <string name="nav_repos">リポジトリ</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_confirm">確認</string>
+    <string name="action_delete">削除</string>
+    <string name="action_save">保存</string>
+    <string name="action_edit">編集</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_back">戻る</string>
+    <string name="action_more">その他</string>
+    <string name="action_copy">コピー</string>
+    <string name="action_share">共有</string>
+    <string name="action_info">詳細情報</string>
+    <string name="action_select">複数選択</string>
+    <string name="action_select_all">すべて選択</string>
+    <string name="action_clear">クリア</string>
+    <string name="action_open_with">他のアプリで開く</string>
+    <string name="action_show_in_folder">フォルダで表示</string>
+    <string name="action_sync_now">今すぐ同期</string>
+    <string name="action_sync_all">すべて同期</string>
+    <string name="action_stop_sync">同期を中止</string>
+    <string name="action_add_repo">リポジトリを追加</string>
+    <string name="action_refresh">更新</string>
+
+    <!-- Setup -->
+    <string name="setup_title">親フォルダを選択</string>
+    <string name="setup_subtitle">StickerHub は選択したフォルダ内の画像・GIF・動画を再帰的に読み込み、登録した GitHub リポジトリをここへ同期します。</string>
+    <string name="setup_hint_title">フォルダ選択の目安</string>
+    <string name="setup_hint_body">Android のセキュリティ仕様により、ストレージのルートや Download ルート、システムフォルダは選択できません。Pictures/Stickers のような専用フォルダを作成してください。</string>
+    <string name="setup_pick_folder">フォルダを選択</string>
+    <string name="setup_scanning">インデックスを作成中</string>
+    <string name="setup_error_invalid_root">このフォルダは使用できません。ストレージのルートや Download 以外の専用サブフォルダを選択してください。</string>
+    <string name="setup_error_not_writable">このフォルダにはファイルを作成できません。ローカルストレージの通常フォルダを選択してください。</string>
+    <string name="setup_error_permission_lost">親フォルダへのアクセス権限が無効になりました。再度選択してください。</string>
+
+    <!-- Browse -->
+    <string name="browse_root_name">すべて</string>
+    <string name="browse_folders_section">フォルダ</string>
+    <string name="browse_stickers_section">スタンプ</string>
+    <string name="browse_empty_title">スタンプがありません</string>
+    <string name="browse_empty_body">「リポジトリ」から GitHub リポジトリを登録するか、親フォルダに画像・動画を追加して下に引っ張って更新してください。</string>
+    <string name="browse_empty_subfolder">このサブフォルダには対応メディアがありません。</string>
+    <string name="browse_go_repos">リポジトリを登録</string>
+    <string name="browse_scanning_progress">スキャン中（%1$d 件）</string>
+    <string name="browse_sort_title">並び替え</string>
+    <string name="browse_repo_badge">同期</string>
+    <string name="browse_selected_count">%1$d 件選択中</string>
+    <string name="browse_deleted_count">%1$d 件のファイルを削除しました</string>
+    <string name="browse_folder_deleted">フォルダを削除しました</string>
+
+    <!-- Plurals -->
+    <plurals name="file_count">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="other">%1$d フォルダ</item>
+    </plurals>
+    <plurals name="delete_files_title">
+        <item quantity="other">%1$d 件のファイルを削除</item>
+    </plurals>
+    <plurals name="delete_files_message">
+        <item quantity="other">選択した %1$d 件を端末から完全に削除します。元に戻せません。GitHub リポジトリには影響しません。</item>
+    </plurals>
+
+    <!-- Delete dialogs -->
+    <string name="delete_single_title">スタンプを削除</string>
+    <string name="delete_single_message">「%1$s」を端末から削除しますか？元に戻せませんが、GitHub リポジトリは変更されません。</string>
+    <string name="delete_folder_title">フォルダを削除</string>
+    <string name="delete_folder_message">「%1$s」と配下の %2$d 件のファイルを端末から削除しますか？元に戻せませんが、GitHub リポジトリは変更されません。</string>
+    <string name="delete_repo_folder_checkbox">対応するリポジトリ設定も同時に削除する</string>
+
+    <!-- Media badges & preview -->
+    <string name="badge_gif">GIF</string>
+    <string name="badge_video">動画</string>
+    <string name="preview_unsupported">この端末ではプレビューできませんが、共有は利用できます</string>
+    <string name="video_playback_error">この動画形式を再生できません。他のアプリで開いてください。</string>
+
+    <!-- Clipboard & Share -->
+    <string name="clipboard_copied">コピーしました。貼り付けできない場合は共有をご利用ください</string>
+    <string name="clipboard_copy_failed">コピーに失敗しました。共有をご利用ください</string>
+    <string name="share_chooser_title">スタンプを共有</string>
+    <string name="share_quick_apps">クイック共有</string>
+    <string name="share_system_more">その他の共有方法</string>
+    <string name="share_large_file_warning_title">ファイルサイズが大きいです</string>
+    <string name="share_large_gif_warning">この GIF は %1$d MB を超えています。一部のアプリでは送信できないか圧縮される場合があります。続けますか？</string>
+    <string name="share_large_video_warning">この動画は %1$d MB を超えています。一部のアプリでは送信制限がかかる場合があります。続けますか？</string>
+    <string name="share_continue">共有を続ける</string>
+    <string name="share_open_with_failed">このファイルを開けるアプリが見つかりません</string>
+
+    <!-- Viewer & Info -->
+    <string name="viewer_page_counter">%1$d / %2$d</string>
+    <string name="info_title">ファイル情報</string>
+    <string name="info_name">ファイル名</string>
+    <string name="info_size">サイズ</string>
+    <string name="info_modified">更新日時</string>
+    <string name="info_rel_path">ローカルパス</string>
+    <string name="info_media_type">形式</string>
+    <string name="info_source_repo">同期元リポジトリ</string>
+    <string name="info_remote_path">リモートパス</string>
+    <string name="info_sync_status">同期状態</string>
+    <string name="info_source_local">ローカルファイル</string>
+    <string name="sync_state_synced">同期済み</string>
+    <string name="sync_state_pending">同期待ち</string>
+    <string name="sync_state_failed">同期失敗</string>
+    <string name="sync_state_remote_removed">リモートで削除済み（端末に保持）</string>
+    <string name="sync_state_user_deleted">ユーザーが削除済み</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">フォルダ名・ファイル名を検索</string>
+    <string name="search_scope_all">すべてのフォルダ</string>
+    <string name="search_scope_current">現在のフォルダ</string>
+    <string name="search_filter_all">すべて</string>
+    <string name="search_filter_image">画像</string>
+    <string name="search_filter_gif">GIF</string>
+    <string name="search_filter_video">動画</string>
+    <string name="search_recent_title">最近の検索</string>
+    <string name="search_clear_recent">履歴を消去</string>
+    <string name="search_empty_title">一致する項目がありません</string>
+    <string name="search_empty_body">キーワードを短くするか、検索範囲や種別フィルタを変更してください。</string>
+    <string name="search_idle_title">スタンプとフォルダを検索</string>
+    <string name="search_idle_body">日本語・中国語・英語や記号に対応。スペース区切りで複数キーワード検索できます。</string>
+    <string name="search_limit_notice">先頭 %1$d 件のみ表示しています。キーワードを絞り込んでください。</string>
+
+    <!-- Repos -->
+    <string name="repos_title">GitHub リポジトリ</string>
+    <string name="repos_empty_title">リポジトリが未登録です</string>
+    <string name="repos_empty_body">GitHub リポジトリを追加すると、画像・GIF・動画を親フォルダへ差分同期します。</string>
+    <string name="repo_never_synced">未同期</string>
+    <string name="repo_last_synced">最終同期：%1$s</string>
+    <string name="repo_sync_status_ok">最新</string>
+    <string name="repo_sync_status_syncing">同期中</string>
+    <string name="repo_sync_status_failed">同期失敗</string>
+    <string name="repo_sync_status_cancelled">中止済み</string>
+    <string name="repo_sync_progress_count">%1$d / %2$d</string>
+    <string name="repo_sync_progress_preparing">更新を確認中</string>
+    <string name="repo_sync_progress_listing">ファイル一覧を取得中</string>
+
+    <!-- Repo Edit -->
+    <string name="repo_edit_add_title">リポジトリを追加</string>
+    <string name="repo_edit_title">リポジトリを編集</string>
+    <string name="repo_field_url">GitHub リポジトリ URL</string>
+    <string name="repo_field_url_hint">https://github.com/owner/repo</string>
+    <string name="repo_field_branch">ブランチ名（任意）</string>
+    <string name="repo_field_branch_hint">空欄でデフォルトブランチを使用</string>
+    <string name="repo_field_folder">ローカルフォルダ名</string>
+    <string name="repo_field_folder_hint">親フォルダ配下に作成されます</string>
+    <string name="repo_field_token">Personal Access Token（非公開は必須）</string>
+    <string name="repo_field_token_hint">Android Keystore で暗号化して端末に保存</string>
+    <string name="repo_field_token_keep_hint">保存済み（空欄で維持、入力で上書き）</string>
+    <string name="repo_token_show">トークンを表示</string>
+    <string name="repo_token_hide">トークンを隠す</string>
+    <string name="repo_test_connection">接続テスト</string>
+    <string name="repo_testing">接続確認中</string>
+    <string name="repo_test_success">接続成功（デフォルトブランチ：%1$s）</string>
+    <string name="repo_error_url_invalid">有効な GitHub リポジトリ URL を入力してください（例：https://github.com/owner/repo）</string>
+    <string name="repo_error_folder_empty">ローカルフォルダ名を入力してください</string>
+    <string name="repo_error_folder_duplicate">このフォルダ名は別のリポジトリで使用されています</string>
+
+    <!-- Repo Detail -->
+    <string name="repo_detail_title">リポジトリ詳細</string>
+    <string name="repo_detail_branch">ブランチ：%1$s</string>
+    <string name="repo_detail_branch_default">デフォルトブランチ</string>
+    <string name="repo_detail_folder">ローカルフォルダ：%1$s</string>
+    <string name="repo_detail_summary_title">同期サマリー</string>
+    <string name="repo_detail_synced_count">同期済み：%1$d</string>
+    <string name="repo_detail_remote_removed">リモート削除済み（保持）：%1$d</string>
+    <string name="repo_detail_user_deleted">ユーザー削除済み：%1$d</string>
+    <string name="repo_detail_failed_count">失敗項目：%1$d</string>
+    <string name="repo_detail_last_result">追加 %1$d・更新 %2$d・スキップ %3$d・失敗 %4$d</string>
+    <string name="repo_detail_restore_deleted">削除済み項目を復元</string>
+    <string name="repo_detail_restore_confirm_title">削除済み項目を復元</string>
+    <string name="repo_detail_restore_confirm_message">端末から削除した %1$d 件を同期待ちに戻します。次回の同期で再ダウンロードされます。続けますか？</string>
+    <string name="repo_detail_restored_notice">%1$d 件を復元しました。「今すぐ同期」でダウンロードできます</string>
+    <string name="repo_detail_failed_section">失敗したファイル</string>
+    <string name="repo_detail_retry_failed">失敗を再試行</string>
+    <string name="repo_detail_remove">リポジトリを削除</string>
+    <string name="repo_detail_remove_title">リポジトリ登録を削除</string>
+    <string name="repo_detail_remove_message">「%1$s」の同期設定を削除しますか？</string>
+    <string name="repo_detail_remove_with_files">端末にダウンロード済みのファイルも同時に削除する</string>
+    <string name="repo_detail_token_missing_banner">保存されたトークンを復号できないか紛失しています。編集画面から再入力してください。</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="settings_section_storage">ストレージとインデックス</string>
+    <string name="settings_section_appearance">外観と表示</string>
+    <string name="settings_section_sync">同期</string>
+    <string name="settings_section_other">システムと情報</string>
+    <string name="settings_root_folder">親フォルダ</string>
+    <string name="settings_root_folder_change">変更</string>
+    <string name="settings_rescan">インデックスを再スキャン</string>
+    <string name="settings_rescan_summary">親フォルダ内のファイルを再確認してインデックスを更新</string>
+    <string name="settings_rescan_started">再スキャンを開始しました</string>
+    <string name="settings_clear_cache">キャッシュを削除</string>
+    <string name="settings_cache_size">使用中：%1$s</string>
+    <string name="settings_cache_cleared">キャッシュを削除しました</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_system">システムに従う</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_dynamic_color">ダイナミックカラー</string>
+    <string name="settings_dynamic_color_summary">壁紙に合わせた配色を使用（Android 12 以降）</string>
+    <string name="settings_thumb_size">サムネイルサイズ</string>
+    <string name="settings_thumb_small">小</string>
+    <string name="settings_thumb_medium">中</string>
+    <string name="settings_thumb_large">大</string>
+    <string name="settings_preview_bg">プレビュー背景</string>
+    <string name="settings_preview_bg_checker">市松模様</string>
+    <string name="settings_preview_bg_auto">テーマに合わせる</string>
+    <string name="settings_preview_bg_light">明るい背景</string>
+    <string name="settings_preview_bg_dark">暗い背景</string>
+    <string name="settings_grid_animate_gif">一覧で GIF を自動再生</string>
+    <string name="settings_grid_animate_gif_summary">オフにすると消費電力を抑え滑らかにスクロールできます</string>
+    <string name="settings_default_sort">既定の並び順</string>
+    <string name="sort_name_asc">名前（昇順・自然順）</string>
+    <string name="sort_name_desc">名前（降順・自然順）</string>
+    <string name="sort_date_desc">更新日時（新しい順）</string>
+    <string name="sort_date_asc">更新日時（古い順）</string>
+    <string name="settings_wifi_only">Wi-Fi 接続時のみダウンロード</string>
+    <string name="settings_wifi_only_summary">モバイル通信での大量ダウンロードを防止</string>
+    <string name="settings_auto_sync">バックグラウンド自動同期</string>
+    <string name="settings_auto_sync_off">オフ</string>
+    <string name="settings_auto_sync_12h">12 時間ごと</string>
+    <string name="settings_auto_sync_24h">24 時間ごと</string>
+    <string name="settings_language">表示言語</string>
+    <string name="settings_language_system">システムに従う</string>
+    <string name="settings_language_zh_tw">繁體中文</string>
+    <string name="settings_language_zh_cn">简体中文</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ja">日本語</string>
+    <string name="settings_about">StickerHub について</string>
+    <string name="settings_version">バージョン %1$s</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_sync_progress_name">同期の進行状況</string>
+    <string name="notif_channel_sync_progress_desc">GitHub リポジトリ同期の進捗を表示します</string>
+    <string name="notif_channel_sync_result_name">同期結果</string>
+    <string name="notif_channel_sync_result_desc">同期の完了やエラーを通知します</string>
+    <string name="notif_sync_title">%1$s を同期中</string>
+    <string name="notif_sync_progress">%1$d / %2$d 件完了</string>
+    <string name="notif_sync_preparing">リモート更新を確認中</string>
+    <string name="notif_sync_done_title">%1$s の同期が完了しました</string>
+    <string name="notif_sync_done_body">追加 %1$d・更新 %2$d・スキップ %3$d・失敗 %4$d</string>
+    <string name="notif_sync_uptodate_body">最新の状態です</string>
+    <string name="notif_sync_failed_title">%1$s の同期に失敗しました</string>
+
+    <!-- AppError messages -->
+    <string name="error_network_unavailable">ネットワークに接続されていません。接続を確認して再試行してください。</string>
+    <string name="error_wifi_required">「Wi-Fi 接続時のみ」が有効で、現在 Wi-Fi に未接続です。</string>
+    <string name="error_timeout">接続がタイムアウトしました。時間をおいて再試行してください。</string>
+    <string name="error_token_invalid">トークンが無効または期限切れです。リポジトリ編集画面で更新してください。</string>
+    <string name="error_token_missing">保存済みのトークンが見つかりません。再入力してください。</string>
+    <string name="error_repo_not_found_no_token">リポジトリが存在しないか非公開です。非公開の場合はトークンを入力してください。</string>
+    <string name="error_repo_not_found_with_token">トークンに読み取り権限がないか、リポジトリまたはブランチ名が誤っています。</string>
+    <string name="error_rate_limited">GitHub API の回数制限に達しました。約 %1$d 分後に再試行するか、トークンを設定してください。</string>
+    <string name="error_storage_full">端末の空き容量が不足しているため同期を中止しました。</string>
+    <string name="error_permission_lost">親フォルダのアクセス権限が失われました。再選択してください。</string>
+    <string name="error_disk_write">ファイルの書き込みに失敗しました。空き容量とフォルダ状態を確認してください。</string>
+    <string name="error_repo_too_large">リポジトリのファイル数が多すぎるため完全に読み込めません。</string>
+    <string name="error_lfs_unsupported">Git LFS ポインタファイルは現在のバージョンでは非対応です。</string>
+    <string name="error_size_mismatch">ダウンロードしたファイルサイズが一致しません。再試行してください。</string>
+    <string name="error_cancelled">同期を中止しました。</string>
+    <string name="error_unknown">予期しないエラーが発生しました。再試行してください。</string>
+</resources>

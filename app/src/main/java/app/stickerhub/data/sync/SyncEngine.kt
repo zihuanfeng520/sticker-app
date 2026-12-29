@@ -233,6 +233,7 @@ class SyncEngine(
                                 repoRootFolder = repoRootFolder,
                                 commitSha = headCommit.sha,
                                 token = token,
+                                wifiOnly = settings.wifiOnly,
                                 task = task,
                                 tempDir = tempDir,
                                 abortFlag = abortFlag
@@ -496,6 +497,7 @@ class SyncEngine(
         repoRootFolder: FolderEntity,
         commitSha: String,
         token: String?,
+        wifiOnly: Boolean,
         task: DownloadTask,
         tempDir: File,
         abortFlag: AtomicBoolean
@@ -630,13 +632,22 @@ class SyncEngine(
             } catch (ae: AppErrorException) {
                 createdPartialUri?.let { runCatching { saf.delete(it) } }
                 lastError = ae.appError
-                // Fatal errors abort entire sync immediately
+                // Fatal errors abort entire sync immediately, leaving untouched tasks PENDING
                 if (ae.appError == AppError.StorageFull ||
                     ae.appError == AppError.PermissionLost ||
                     ae.appError == AppError.TokenInvalid ||
+                    ae.appError == AppError.WifiRequired ||
                     ae.appError is AppError.RateLimited
                 ) {
                     return SingleOutcome.Fatal(ae.appError)
+                }
+                // If network dropped completely or Wi-Fi was lost, abort batch cleanly so
+                // WorkManager retries automatically once connectivity returns
+                if (ae.appError == AppError.NetworkUnavailable || ae.appError == AppError.Timeout) {
+                    val netErr = currentNetworkError(wifiOnly)
+                    if (netErr != null) {
+                        return SingleOutcome.Fatal(netErr)
+                    }
                 }
                 // Non-retryable file error (LFS pointer)
                 if (ae.appError == AppError.LfsUnsupported) {
@@ -771,18 +782,22 @@ class SyncEngine(
     }
 
     private fun checkNetwork(wifiOnly: Boolean) {
+        currentNetworkError(wifiOnly)?.let { throw AppErrorException(it) }
+    }
+
+    private fun currentNetworkError(wifiOnly: Boolean): AppError? {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return
-        val network = cm.activeNetwork ?: throw AppErrorException(AppError.NetworkUnavailable)
-        val caps = cm.getNetworkCapabilities(network)
-            ?: throw AppErrorException(AppError.NetworkUnavailable)
+            ?: return null
+        val network = cm.activeNetwork ?: return AppError.NetworkUnavailable
+        val caps = cm.getNetworkCapabilities(network) ?: return AppError.NetworkUnavailable
         val hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         if (!hasInternet) {
-            throw AppErrorException(AppError.NetworkUnavailable)
+            return AppError.NetworkUnavailable
         }
         if (wifiOnly && !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            throw AppErrorException(AppError.WifiRequired)
+            return AppError.WifiRequired
         }
+        return null
     }
 
     private fun isNoSpace(t: Throwable): Boolean {

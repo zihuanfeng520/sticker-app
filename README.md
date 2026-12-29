@@ -5,7 +5,8 @@ StickerHub 是一款 Android 本機貼圖瀏覽與 GitHub 增量同步工具，�
 ## 核心功能
 
 - **純 SAF 本機資料夾存取**：透過 Android Storage Access Framework（`ACTION_OPEN_DOCUMENT_TREE`）遞迴讀取指定母資料夾內任意多層子資料夾，不申請任何傳統儲存空間權限。
-- **多 GitHub 倉庫增量同步**：支援公開與私有倉庫（Personal Access Token 以 Android Keystore AES/GCM 加密儲存），使用 ETag 304 檢查、4 條並行下載，並在手機端保留「遠端已移除」的項目；本機刪除的項目不再自動補回，可於倉庫詳情一鍵還原。
+- **多 GitHub 倉庫增量同步與斷線續傳**：支援公開與私有倉庫（Personal Access Token 以 Android Keystore AES/GCM 加密儲存），使用 ETag 304 檢查、4 條並行下載；斷網或背景中斷時保留未完成項目為待同步狀態並由 WorkManager 自動續傳（跳過已同步檔案）；手機端保留「遠端已移除」項目，本機刪除項目可於倉庫詳情一鍵還原。
+- **多語言支援**：內建繁體中文、簡體中文、英文、日文，可於設定頁即時切換或跟隨系統語言。
 - **跨語言即時搜尋**：索引與查詢共用 NFKC 正規化（全形/半形統一、大小寫統一、日文片假名轉平假名且保留濁音）、多關鍵字 AND 比對，支援範圍與類型（圖片/動圖/影片）篩選。
 - **快速複製與社群分享**：長按縮圖可複製至剪貼簿（透過 `FileProvider` 與暫存清理機制）、呼叫系統分享或點選已安裝社群 App 快捷列（LINE、Telegram、WhatsApp、Messenger、Discord 等），亦支援多選批次分享與刪除。
 - **全螢幕媒體檢視器**：支援雙指縮放、雙擊切換 1x / 2.5x、1:1 跟手下滑關閉，以及基於 Media3 ExoPlayer 的影片播放與降級開啟。
