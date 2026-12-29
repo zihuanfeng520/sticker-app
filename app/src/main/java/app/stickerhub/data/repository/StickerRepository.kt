@@ -290,6 +290,9 @@ class StickerRepository(
     suspend fun rescan(isRootFolderChange: Boolean = false): Boolean =
         mediaScanner.scan(isRootFolderChange = isRootFolderChange)
 
+    suspend fun quickScanFolder(folderId: Long?): Boolean =
+        mediaScanner.scanSingleFolder(folderId)
+
     private fun buildSearchQuery(
         table: String,
         tokens: List<String>,

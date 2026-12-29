@@ -233,6 +233,8 @@
     <string name="settings_sync_mode_keep_local_desc">新規・更新のみダウンロードし、リモート削除されたファイルも端末に保持します</string>
     <string name="settings_sync_mode_mirror">ミラー同期（完全一致）</string>
     <string name="settings_sync_mode_mirror_desc">現在のリポジトリ内容と完全一致させます（リモート削除分は端末からも削除し、不足分を再取得）</string>
+    <string name="settings_mirror_delete_untracked">未追跡ファイルも削除</string>
+    <string name="settings_mirror_delete_untracked_summary">ミラー同期時にリポジトリ外から手動追加されたローカルファイルも削除します</string>
     <string name="settings_sync_on_launch">起動時に変更を自動検出して更新</string>
     <string name="settings_sync_on_launch_summary">オンで起動ごとに端末スキャンとリポジトリ同期を自動実行、オフ時は手動同期のみ</string>
     <string name="settings_wifi_only">Wi-Fi 接続時のみダウンロード</string>

@@ -237,6 +237,8 @@
     <string name="settings_sync_mode_keep_local_desc">Download new and updated stickers; keep local files when removed remotely</string>
     <string name="settings_sync_mode_mirror">Mirror Repository (Exact Match)</string>
     <string name="settings_sync_mode_mirror_desc">Match current repository contents; remove locally when deleted remotely and restore missing items</string>
+    <string name="settings_mirror_delete_untracked">Delete Untracked Files in Repo Folder</string>
+    <string name="settings_mirror_delete_untracked_summary">In Mirror mode, also remove manually added local files not present in the repository</string>
     <string name="settings_sync_on_launch">Auto-Detect Changes on Launch</string>
     <string name="settings_sync_on_launch_summary">Scan local changes and sync repositories automatically on startup; turn off for manual sync only</string>
     <string name="settings_wifi_only">Download on Wi-Fi Only</string>

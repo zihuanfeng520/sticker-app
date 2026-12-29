@@ -12,7 +12,9 @@ import app.stickerhub.data.db.RepoSyncStatus
 import app.stickerhub.data.db.SyncRecordEntity
 import app.stickerhub.data.db.SyncRecordState
 import app.stickerhub.data.github.CommitCheckResult
+import app.stickerhub.data.github.CompareDiffResult
 import app.stickerhub.data.github.GitHubClient
+import app.stickerhub.data.github.GitHubCompareFile
 import app.stickerhub.data.github.GitHubTreeEntry
 import app.stickerhub.data.github.TokenCipher
 import app.stickerhub.data.saf.RootFolderStore
@@ -147,6 +149,13 @@ class SyncEngine(
 
             val now = System.currentTimeMillis()
             if (commitCheck is CommitCheckResult.NotModified && !hasUnfinished) {
+                if (syncMode == SyncMode.MIRROR && settings.mirrorDeleteUntracked) {
+                    val rootFolder = ensureRootFolderEntity(treeUri, now)
+                    val existingRepoFolder = database.folderDao().getByRelPath(repo.folderName)
+                    if (existingRepoFolder != null) {
+                        deleteUntrackedFilesInRepoFolder(treeUri, repoId, repo.folderName, existingRepoFolder.docId)
+                    }
+                }
                 repoDao.updateSyncResult(
                     repoId = repoId,
                     commitSha = repo.lastCommitSha,
@@ -169,6 +178,12 @@ class SyncEngine(
 
             val headCommit = commitCheck as CommitCheckResult.HeadCommit
             if (headCommit.sha == repo.lastCommitSha && !hasUnfinished) {
+                if (syncMode == SyncMode.MIRROR && settings.mirrorDeleteUntracked) {
+                    val existingRepoFolder = database.folderDao().getByRelPath(repo.folderName)
+                    if (existingRepoFolder != null) {
+                        deleteUntrackedFilesInRepoFolder(treeUri, repoId, repo.folderName, existingRepoFolder.docId)
+                    }
+                }
                 repoDao.updateSyncResult(
                     repoId = repoId,
                     commitSha = headCommit.sha,
@@ -189,29 +204,45 @@ class SyncEngine(
                 )
             }
 
-            // 6. Fetch full tree & filter supported media blobs (exclude symlinks mode 120000)
+            // 6. Compute diff: try fast Compare API first when a valid base commit exists,
+            //    falling back automatically to full recursive tree when >300 files or force-pushed.
             onProgress(SyncProgressUpdate(SyncPhase.LISTING))
-            val fullTree = gitHubClient.getFullTree(repo.owner, repo.repoName, headCommit.sha, token)
-            val mediaBlobs = fullTree.filter { entry ->
-                entry.type == "blob" &&
-                    entry.mode != "120000" &&
-                    MediaTypes.isSupported(entry.path)
+            val plan: SyncPlan = run {
+                val baseSha = repo.lastCommitSha
+                val incrementalResult = if (!baseSha.isNullOrBlank() && baseSha != headCommit.sha && !hasUnfinished) {
+                    gitHubClient.compareCommits(repo.owner, repo.repoName, baseSha, headCommit.sha, token)
+                } else {
+                    CompareDiffResult.FallbackToFullTree
+                }
+
+                when (incrementalResult) {
+                    is CompareDiffResult.Incremental -> {
+                        buildIncrementalSyncPlan(repo, existingRecords, incrementalResult.files, syncMode, now)
+                    }
+                    CompareDiffResult.FallbackToFullTree -> {
+                        val fullTree = gitHubClient.getFullTree(repo.owner, repo.repoName, headCommit.sha, token)
+                        val mediaBlobs = fullTree.filter { entry ->
+                            entry.type == "blob" &&
+                                entry.mode != "120000" &&
+                                MediaTypes.isSupported(entry.path)
+                        }
+                        buildSyncPlan(repo, existingRecords, mediaBlobs, syncMode, now)
+                    }
+                }
             }
 
-            // 7. Reconcile tree against sync_record
-            val plan = buildSyncPlan(repo, existingRecords, mediaBlobs, syncMode, now)
             if (plan.recordsToUpsert.isNotEmpty()) {
                 plan.recordsToUpsert.chunked(500).forEach { syncRecordDao.upsertAll(it) }
             }
 
-            // In MIRROR mode, remove local files that no longer exist in the remote repository
-            if (plan.recordsToDeleteLocally.isNotEmpty()) {
-                deleteRemovedFilesLocally(
-                    treeUri = treeUri,
-                    repoFolderName = repo.folderName,
-                    recordsToDelete = plan.recordsToDeleteLocally
-                )
-            }
+            // Snapshot local donor files by blobSha BEFORE deleting removed files so renamed/moved
+            // files can be copied locally with zero network traffic.
+            val donorLocalPathsBySha: Map<String, List<String>> = existingRecords
+                .filter {
+                    it.blobSha.isNotBlank() &&
+                        (it.state == SyncRecordState.SYNCED || it.state == SyncRecordState.REMOTE_REMOVED)
+                }
+                .groupBy({ it.blobSha }, { it.localRelPath })
 
             // Ensure root folder entity and repo root SAF folder exist
             val rootFolder = ensureRootFolderEntity(treeUri, now)
@@ -225,7 +256,7 @@ class SyncEngine(
                 now = now
             )
 
-            // 8. Download PENDING items with 4 concurrent workers
+            // 8. Download (or locally reuse by blobSha) PENDING items with 4 concurrent workers
             val tasks = plan.downloadTasks
             val total = tasks.size
             onProgress(SyncProgressUpdate(SyncPhase.DOWNLOADING, completed = 0, total = total))
@@ -253,6 +284,7 @@ class SyncEngine(
                                 commitSha = headCommit.sha,
                                 token = token,
                                 wifiOnly = settings.wifiOnly,
+                                donorLocalPathsBySha = donorLocalPathsBySha,
                                 task = task,
                                 tempDir = tempDir,
                                 abortFlag = abortFlag
@@ -293,11 +325,26 @@ class SyncEngine(
                 throw AppErrorException(fatal)
             }
 
+            // Execute local deletions in MIRROR mode AFTER downloads/reuses succeed so renamed files
+            // could reuse their donor before the old path is removed.
+            if (plan.recordsToDeleteLocally.isNotEmpty()) {
+                deleteRemovedFilesLocally(
+                    treeUri = treeUri,
+                    repoFolderName = repo.folderName,
+                    recordsToDelete = plan.recordsToDeleteLocally
+                )
+            }
+
             val finalAdded = addedCount.get()
             val finalUpdated = updatedCount.get()
             val finalFailed = failedCount.get()
             val finalSkipped = plan.skippedCount
             val finalRemoteRemoved = plan.remoteRemovedCount
+
+            // Optional strict mirror mode: remove untracked manually-placed files inside repo folder
+            if (finalFailed == 0 && syncMode == SyncMode.MIRROR && settings.mirrorDeleteUntracked) {
+                deleteUntrackedFilesInRepoFolder(treeUri, repoId, repo.folderName, repoRootFolder.docId)
+            }
 
             // Spec 6.5.7: Only advance lastCommitSha when there are zero failed items
             val nextCommitSha = if (finalFailed == 0) headCommit.sha else repo.lastCommitSha
@@ -360,21 +407,122 @@ class SyncEngine(
         val remoteRemovedCount: Int
     )
 
-    private fun buildSyncPlan(
+    private fun buildIncrementalSyncPlan(
         repo: RepoEntity,
         existingRecords: List<SyncRecordEntity>,
-        mediaBlobs: List<GitHubTreeEntry>,
+        compareFiles: List<GitHubCompareFile>,
         syncMode: SyncMode,
         now: Long
     ): SyncPlan {
         val existingByRemotePath = existingRecords.associateBy { it.remotePath }
-        val remotePathSet = mediaBlobs.map { it.path }.toHashSet()
-
-        // Infer stable directory mappings from existing sync_record entries (Spec 6.3.8)
         val remoteDirToLocalDir = HashMap<String, String>()
-        // Track case-insensitive names occupied inside each local directory
         val occupiedByLocalDir = HashMap<String, MutableSet<String>>()
+        seedDirectoryMappings(repo, existingRecords, remoteDirToLocalDir, occupiedByLocalDir)
 
+        val toUpsert = ArrayList<SyncRecordEntity>()
+        val toDeleteLocally = ArrayList<SyncRecordEntity>()
+        val downloadTasks = ArrayList<DownloadTask>()
+        var remoteRemoved = 0
+        val touchedRemotePaths = HashSet<String>()
+
+        for (file in compareFiles) {
+            val status = file.status.lowercase(Locale.ROOT)
+
+            // Handle old path on rename or remove
+            if (status == "removed" || status == "renamed") {
+                val oldRemotePath = if (status == "renamed") file.previousFilename else file.filename
+                if (!oldRemotePath.isNullOrBlank()) {
+                    touchedRemotePaths.add(oldRemotePath)
+                    val oldRec = existingByRemotePath[oldRemotePath]
+                    if (oldRec != null) {
+                        when (syncMode) {
+                            SyncMode.KEEP_LOCAL -> {
+                                if (oldRec.state == SyncRecordState.SYNCED) {
+                                    toUpsert.add(
+                                        oldRec.copy(
+                                            state = SyncRecordState.REMOTE_REMOVED,
+                                            updatedAt = now
+                                        )
+                                    )
+                                    remoteRemoved++
+                                }
+                            }
+                            SyncMode.MIRROR -> {
+                                toDeleteLocally.add(oldRec)
+                                remoteRemoved++
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Handle added, modified, renamed (new path), copied, changed
+            if (status != "removed" && MediaTypes.isSupported(file.filename)) {
+                touchedRemotePaths.add(file.filename)
+                val existing = existingByRemotePath[file.filename]
+                when {
+                    existing == null -> {
+                        val localRelPath = computeStableLocalRelPath(
+                            repoFolderName = repo.folderName,
+                            remotePath = file.filename,
+                            remoteDirToLocalDir = remoteDirToLocalDir,
+                            occupiedByLocalDir = occupiedByLocalDir
+                        )
+                        val record = SyncRecordEntity(
+                            repoId = repo.id,
+                            remotePath = file.filename,
+                            blobSha = file.sha,
+                            remoteSize = 0L,
+                            localRelPath = localRelPath,
+                            state = SyncRecordState.PENDING,
+                            failCount = 0,
+                            lastError = null,
+                            updatedAt = now
+                        )
+                        toUpsert.add(record)
+                        downloadTasks.add(DownloadTask(record, isUpdate = false))
+                    }
+                    existing.state == SyncRecordState.USER_DELETED && syncMode == SyncMode.KEEP_LOCAL -> {
+                        // Respect user deletion in KEEP_LOCAL mode
+                    }
+                    existing.state == SyncRecordState.SYNCED && file.sha.isNotBlank() && existing.blobSha == file.sha -> {
+                        // Content identical
+                    }
+                    else -> {
+                        val isUpdate = existing.state == SyncRecordState.SYNCED
+                        val updated = existing.copy(
+                            blobSha = file.sha.ifBlank { existing.blobSha },
+                            remoteSize = 0L,
+                            state = SyncRecordState.PENDING,
+                            lastError = null,
+                            updatedAt = now
+                        )
+                        toUpsert.add(updated)
+                        downloadTasks.add(DownloadTask(updated, isUpdate = isUpdate))
+                    }
+                }
+            }
+        }
+
+        val skippedCount = existingRecords.count {
+            it.state == SyncRecordState.SYNCED && it.remotePath !in touchedRemotePaths
+        }
+
+        return SyncPlan(
+            recordsToUpsert = toUpsert,
+            recordsToDeleteLocally = toDeleteLocally,
+            downloadTasks = downloadTasks,
+            skippedCount = skippedCount,
+            remoteRemovedCount = remoteRemoved
+        )
+    }
+
+    private fun seedDirectoryMappings(
+        repo: RepoEntity,
+        existingRecords: List<SyncRecordEntity>,
+        remoteDirToLocalDir: MutableMap<String, String>,
+        occupiedByLocalDir: MutableMap<String, MutableSet<String>>
+    ) {
         for (rec in existingRecords) {
             val localParent = parentOf(rec.localRelPath)
             val localName = nameOf(rec.localRelPath)
@@ -398,6 +546,23 @@ class SyncEngine(
                 }
             }
         }
+    }
+
+    private fun buildSyncPlan(
+        repo: RepoEntity,
+        existingRecords: List<SyncRecordEntity>,
+        mediaBlobs: List<GitHubTreeEntry>,
+        syncMode: SyncMode,
+        now: Long
+    ): SyncPlan {
+        val existingByRemotePath = existingRecords.associateBy { it.remotePath }
+        val remotePathSet = mediaBlobs.map { it.path }.toHashSet()
+
+        // Infer stable directory mappings from existing sync_record entries (Spec 6.3.8)
+        val remoteDirToLocalDir = HashMap<String, String>()
+        // Track case-insensitive names occupied inside each local directory
+        val occupiedByLocalDir = HashMap<String, MutableSet<String>>()
+        seedDirectoryMappings(repo, existingRecords, remoteDirToLocalDir, occupiedByLocalDir)
 
         val toUpsert = ArrayList<SyncRecordEntity>()
         val toDeleteLocally = ArrayList<SyncRecordEntity>()
@@ -565,6 +730,198 @@ class SyncEngine(
         data class Fatal(val error: AppError) : SingleOutcome
     }
 
+    private suspend fun deleteUntrackedFilesInRepoFolder(
+        treeUri: Uri,
+        repoId: Long,
+        repoFolderName: String,
+        repoRootDocId: String
+    ) {
+        val mediaDao = database.mediaFileDao()
+        val folderDao = database.folderDao()
+        val trackedLower = database.syncRecordDao().getByRepo(repoId)
+            .filter { it.state == SyncRecordState.SYNCED }
+            .map { it.localRelPath.lowercase(Locale.ROOT) }
+            .toHashSet()
+
+        val queue = ArrayDeque<Pair<String, String>>() // (docId, relPath)
+        val visitedDirs = ArrayList<Pair<String, String>>()
+        queue.add(repoRootDocId to repoFolderName)
+
+        while (queue.isNotEmpty()) {
+            coroutineContext.ensureActive()
+            val (dirDocId, dirRelPath) = queue.removeFirst()
+            val children = saf.listChildren(treeUri, dirDocId) ?: continue
+            for (entry in children) {
+                val childRelPath = "$dirRelPath/${entry.name}"
+                if (entry.isDirectory) {
+                    queue.add(entry.docId to childRelPath)
+                    visitedDirs.add(entry.docId to childRelPath)
+                } else {
+                    if (childRelPath.lowercase(Locale.ROOT) !in trackedLower) {
+                        saf.delete(saf.buildDocumentUri(treeUri, entry.docId))
+                        mediaDao.getByRelPath(childRelPath)?.let { mediaDao.deleteById(it.id) }
+                    }
+                }
+            }
+        }
+
+        // Clean emptied subfolders deepest-first (never deleting repo root)
+        visitedDirs
+            .sortedByDescending { (_, rel) -> rel.count { it == '/' } }
+            .forEach { (dirDocId, dirRelPath) ->
+                val children = saf.listChildren(treeUri, dirDocId)
+                if (children != null && children.isEmpty()) {
+                    saf.delete(saf.buildDocumentUri(treeUri, dirDocId))
+                    folderDao.getByRelPath(dirRelPath)?.let { folderDao.deleteById(it.id) }
+                }
+            }
+    }
+
+    private suspend fun tryReuseLocalDonorByBlobSha(
+        repo: RepoEntity,
+        treeUri: Uri,
+        rootFolder: FolderEntity,
+        repoRootFolder: FolderEntity,
+        task: DownloadTask,
+        donorLocalPathsBySha: Map<String, List<String>>
+    ): Boolean {
+        val sha = task.record.blobSha
+        if (sha.isBlank()) return false
+        val candidates = donorLocalPathsBySha[sha] ?: return false
+        val mediaDao = database.mediaFileDao()
+
+        val relSegments = task.record.localRelPath.split('/').filter { it.isNotEmpty() }
+        val dirSegments = relSegments.dropLast(1)
+        val subDirSegments = dirSegments.drop(1)
+        val fileName = relSegments.last()
+        val typeInfo = MediaTypes.fromFileName(fileName) ?: return false
+
+        for (donorRelPath in candidates) {
+            val donorMedia = mediaDao.getByRelPath(donorRelPath) ?: continue
+            val donorUri = saf.buildDocumentUri(treeUri, donorMedia.docId)
+            if (!saf.exists(donorUri)) continue
+
+            val now = System.currentTimeMillis()
+            // Same path already present locally
+            if (donorRelPath.equals(task.record.localRelPath, ignoreCase = true)) {
+                dbWriteMutex.withLock {
+                    database.syncRecordDao().upsert(
+                        task.record.copy(
+                            localRelPath = donorMedia.relPath,
+                            state = SyncRecordState.SYNCED,
+                            failCount = 0,
+                            lastError = null,
+                            updatedAt = now
+                        )
+                    )
+                }
+                return true
+            }
+
+            // Copy locally from donor SAF file to new SAF destination (0 bytes network traffic)
+            var createdPartialUri: Uri? = null
+            try {
+                val targetDirDocId = if (subDirSegments.isEmpty()) {
+                    repoRootFolder.docId
+                } else {
+                    saf.ensurePath(treeUri, repoRootFolder.docId, subDirSegments)
+                }
+
+                val existingSafFile = saf.findChild(treeUri, targetDirDocId, fileName)
+                val finalDocId: String
+                val finalName: String
+                val finalUri: Uri
+
+                val input = saf.openInput(donorUri) ?: continue
+                input.use { ins ->
+                    if (existingSafFile != null && !existingSafFile.isDirectory) {
+                        val existingUri = saf.buildDocumentUri(treeUri, existingSafFile.docId)
+                        val out = saf.openOutput(existingUri, truncate = true)
+                        if (out != null) {
+                            out.use { o -> ins.copyTo(o, 16 * 1024); o.flush() }
+                            finalDocId = existingSafFile.docId
+                            finalName = existingSafFile.name
+                            finalUri = existingUri
+                        } else {
+                            saf.delete(existingUri)
+                            val created = saf.createFile(treeUri, targetDirDocId, fileName, typeInfo.mime)
+                            createdPartialUri = created.uri
+                            val outNew = saf.openOutput(created.uri, truncate = false) ?: return false
+                            outNew.use { o -> ins.copyTo(o, 16 * 1024); o.flush() }
+                            createdPartialUri = null
+                            finalDocId = created.docId
+                            finalName = created.actualName
+                            finalUri = created.uri
+                        }
+                    } else {
+                        val created = saf.createFile(treeUri, targetDirDocId, fileName, typeInfo.mime)
+                        createdPartialUri = created.uri
+                        val outNew = saf.openOutput(created.uri, truncate = false) ?: return false
+                        outNew.use { o -> ins.copyTo(o, 16 * 1024); o.flush() }
+                        createdPartialUri = null
+                        finalDocId = created.docId
+                        finalName = created.actualName
+                        finalUri = created.uri
+                    }
+                }
+
+                val actualRelPath = if (dirSegments.isEmpty()) {
+                    finalName
+                } else {
+                    "${dirSegments.joinToString("/")}/$finalName"
+                }
+                val (metaSize, metaModified) = saf.queryMetadata(finalUri)
+                val finalSize = if (metaSize > 0L) metaSize else donorMedia.sizeBytes
+
+                dbWriteMutex.withLock {
+                    val parentFolder = ensureFolderChainInDb(
+                        treeUri = treeUri,
+                        rootFolder = rootFolder,
+                        repoId = repo.id,
+                        segments = dirSegments,
+                        lastDocId = targetDirDocId,
+                        now = now
+                    )
+                    val existingTarget = mediaDao.getByRelPath(actualRelPath)
+                    mediaDao.upsert(
+                        MediaFileEntity(
+                            id = existingTarget?.id ?: 0L,
+                            folderId = parentFolder.id,
+                            docId = finalDocId,
+                            name = finalName,
+                            nameNorm = SearchNormalizer.normalize(finalName),
+                            relPath = actualRelPath,
+                            kind = typeInfo.kind.name,
+                            mime = typeInfo.mime,
+                            sizeBytes = finalSize,
+                            lastModified = metaModified,
+                            indexedAt = now,
+                            // Preserve favorite tag when a sticker is renamed or moved remotely
+                            isFavorite = (existingTarget?.isFavorite ?: false) || donorMedia.isFavorite
+                        )
+                    )
+                    database.syncRecordDao().upsert(
+                        task.record.copy(
+                            localRelPath = actualRelPath,
+                            state = SyncRecordState.SYNCED,
+                            failCount = 0,
+                            lastError = null,
+                            updatedAt = now
+                        )
+                    )
+                }
+                return true
+            } catch (ce: CancellationException) {
+                createdPartialUri?.let { runCatching { saf.delete(it) } }
+                throw ce
+            } catch (_: Throwable) {
+                createdPartialUri?.let { runCatching { saf.delete(it) } }
+                // Fall through and try another donor or normal network download
+            }
+        }
+        return false
+    }
+
     private suspend fun downloadAndSaveSingle(
         repo: RepoEntity,
         treeUri: Uri,
@@ -573,10 +930,16 @@ class SyncEngine(
         commitSha: String,
         token: String?,
         wifiOnly: Boolean,
+        donorLocalPathsBySha: Map<String, List<String>>,
         task: DownloadTask,
         tempDir: File,
         abortFlag: AtomicBoolean
     ): SingleOutcome {
+        // Cross-path blobSha deduplication: reuse local file if content already exists on device
+        if (tryReuseLocalDonorByBlobSha(repo, treeUri, rootFolder, repoRootFolder, task, donorLocalPathsBySha)) {
+            return SingleOutcome.Success
+        }
+
         var lastError: AppError = AppError.Unknown
         val maxAttempts = 3
 

@@ -233,6 +233,8 @@
     <string name="settings_sync_mode_keep_local_desc">僅新增與更新貼圖；遠端刪除的貼圖仍保留於手機</string>
     <string name="settings_sync_mode_mirror">同步倉庫現有貼圖（同多同少）</string>
     <string name="settings_sync_mode_mirror_desc">與目前倉庫內容保持一致；遠端刪除時同步自手機移除，缺少項目也會補回</string>
+    <string name="settings_mirror_delete_untracked">清理倉庫內未追蹤檔案</string>
+    <string name="settings_mirror_delete_untracked_summary">同多同少模式下，一併移除手機倉庫目錄中非遠端來源的手動檔案</string>
     <string name="settings_sync_on_launch">啟動時自動偵測貼圖變化並更新</string>
     <string name="settings_sync_on_launch_summary">開啟後每次啟動自動掃描本機並同步已訂閱倉庫；關閉則需手動更新或同步</string>
     <string name="settings_wifi_only">僅在 Wi-Fi 下載</string>

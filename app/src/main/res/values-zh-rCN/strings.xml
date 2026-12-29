@@ -233,6 +233,8 @@
     <string name="settings_sync_mode_keep_local_desc">仅新增与更新表情；远程删除的表情仍保留在手机本地</string>
     <string name="settings_sync_mode_mirror">同步仓库现有表情（同多同少）</string>
     <string name="settings_sync_mode_mirror_desc">与当前仓库内容保持一致；远程删除时同步从手机移除，缺失项目也会补回</string>
+    <string name="settings_mirror_delete_untracked">清理仓库内未追踪文件</string>
+    <string name="settings_mirror_delete_untracked_summary">同多同少模式下，一并移除手机仓库目录中非远程来源的手动文件</string>
     <string name="settings_sync_on_launch">启动时自动检测表情变化并更新</string>
     <string name="settings_sync_on_launch_summary">开启后每次启动自动扫描本地并同步已订阅仓库；关闭则需手动刷新或同步</string>
     <string name="settings_wifi_only">仅在 Wi-Fi 下下载</string>

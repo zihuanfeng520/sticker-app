@@ -266,6 +266,15 @@ fun SettingsScreen(
                     showChevron = true,
                     onClick = { activeDialog = SettingsDialogKind.SYNC_MODE }
                 )
+                if (state.settings.syncMode == SyncMode.MIRROR) {
+                    SettingsDivider()
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_mirror_delete_untracked),
+                        subtitle = stringResource(R.string.settings_mirror_delete_untracked_summary),
+                        checked = state.settings.mirrorDeleteUntracked,
+                        onCheckedChange = viewModel::setMirrorDeleteUntracked
+                    )
+                }
                 SettingsDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_sync_on_launch),

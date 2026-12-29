@@ -150,6 +150,12 @@ class SettingsViewModel(
         }
     }
 
+    fun setMirrorDeleteUntracked(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settingsStore.setMirrorDeleteUntracked(enabled)
+        }
+    }
+
     fun setSyncOnLaunch(enabled: Boolean) {
         viewModelScope.launch {
             container.settingsStore.setSyncOnLaunch(enabled)

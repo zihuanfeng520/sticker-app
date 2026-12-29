@@ -176,21 +176,31 @@ class MediaScanner(
                             discoveredFileRelPaths.add(childRelPath)
                             scannedFilesCount++
                             val existingFile = existingFilesMap[childRelPath]
-                            val entity = MediaFileEntity(
-                                id = existingFile?.id ?: 0L,
-                                folderId = current.folderId,
-                                docId = entry.docId,
-                                name = entry.name,
-                                nameNorm = SearchNormalizer.normalize(entry.name),
-                                relPath = childRelPath,
-                                kind = typeInfo.kind.name,
-                                mime = typeInfo.mime,
-                                sizeBytes = entry.sizeBytes,
-                                lastModified = entry.lastModified,
-                                indexedAt = now,
-                                isFavorite = existingFile?.isFavorite ?: false
-                            )
-                            filesToUpsert.add(entity)
+                            val unchanged = existingFile != null &&
+                                existingFile.folderId == current.folderId &&
+                                existingFile.docId == entry.docId &&
+                                existingFile.name == entry.name &&
+                                existingFile.kind == typeInfo.kind.name &&
+                                existingFile.mime == typeInfo.mime &&
+                                existingFile.sizeBytes == entry.sizeBytes &&
+                                existingFile.lastModified == entry.lastModified
+                            if (!unchanged) {
+                                val entity = MediaFileEntity(
+                                    id = existingFile?.id ?: 0L,
+                                    folderId = current.folderId,
+                                    docId = entry.docId,
+                                    name = entry.name,
+                                    nameNorm = SearchNormalizer.normalize(entry.name),
+                                    relPath = childRelPath,
+                                    kind = typeInfo.kind.name,
+                                    mime = typeInfo.mime,
+                                    sizeBytes = entry.sizeBytes,
+                                    lastModified = entry.lastModified,
+                                    indexedAt = now,
+                                    isFavorite = existingFile?.isFavorite ?: false
+                                )
+                                filesToUpsert.add(entity)
+                            }
                         }
                     }
 
@@ -240,6 +250,147 @@ class MediaScanner(
             }
         } finally {
             _progress.value = _progress.value.copy(isScanning = false)
+            scanMutex.unlock()
+        }
+    }
+
+    /**
+     * Lazy single-level quick scan for a specific folder (1 SAF query, millisecond latency).
+     * Uses diff-only SQLite writes and only reconciles direct children of this folder.
+     */
+    suspend fun scanSingleFolder(folderId: Long?): Boolean {
+        if (!scanMutex.tryLock()) return false
+        return try {
+            withContext(Dispatchers.IO) {
+                val rootInfo = rootFolderStore.getRootFolder() ?: return@withContext false
+                val treeUri = rootInfo.treeUri
+                val folderDao = database.folderDao()
+                val mediaDao = database.mediaFileDao()
+                val repoDao = database.repoDao()
+                val syncRecordDao = database.syncRecordDao()
+
+                val targetFolder = if (folderId == null || folderId <= 0L) {
+                    folderDao.getRoot()
+                } else {
+                    folderDao.getById(folderId)
+                } ?: return@withContext false
+
+                val children = saf.listChildren(treeUri, targetFolder.docId) ?: return@withContext false
+                val now = System.currentTimeMillis()
+                val reposByFolderLower = if (targetFolder.relPath.isEmpty()) {
+                    repoDao.getAll().associateBy { it.folderName.lowercase(Locale.ROOT) }
+                } else {
+                    emptyMap()
+                }
+
+                val existingSubfoldersByRel = folderDao.getChildren(targetFolder.id)
+                    .associateBy { it.relPath }
+                val existingFilesByRel = mediaDao.getByFolder(targetFolder.id)
+                    .associateBy { it.relPath }
+
+                val discoveredSubRels = HashSet<String>()
+                val discoveredFileRels = HashSet<String>()
+                val filesToUpsert = ArrayList<MediaFileEntity>()
+
+                for (entry in children) {
+                    val childRelPath = if (targetFolder.relPath.isEmpty()) {
+                        entry.name
+                    } else {
+                        "${targetFolder.relPath}/${entry.name}"
+                    }
+
+                    if (entry.isDirectory) {
+                        discoveredSubRels.add(childRelPath)
+                        val assignedRepoId = targetFolder.repoId
+                            ?: if (targetFolder.relPath.isEmpty()) {
+                                reposByFolderLower[entry.name.lowercase(Locale.ROOT)]?.id
+                            } else {
+                                null
+                            }
+                        val existingSub = existingSubfoldersByRel[childRelPath]
+                        if (existingSub != null) {
+                            if (existingSub.docId != entry.docId ||
+                                existingSub.name != entry.name ||
+                                existingSub.repoId != assignedRepoId
+                            ) {
+                                folderDao.update(
+                                    existingSub.copy(
+                                        docId = entry.docId,
+                                        name = entry.name,
+                                        nameNorm = SearchNormalizer.normalize(entry.name),
+                                        repoId = assignedRepoId,
+                                        lastScanAt = now
+                                    )
+                                )
+                            }
+                        } else {
+                            folderDao.insert(
+                                FolderEntity(
+                                    parentId = targetFolder.id,
+                                    docId = entry.docId,
+                                    name = entry.name,
+                                    nameNorm = SearchNormalizer.normalize(entry.name),
+                                    relPath = childRelPath,
+                                    repoId = assignedRepoId,
+                                    lastScanAt = now
+                                )
+                            )
+                        }
+                    } else {
+                        val typeInfo = MediaTypes.fromFileName(entry.name) ?: continue
+                        discoveredFileRels.add(childRelPath)
+                        val existingFile = existingFilesByRel[childRelPath]
+                        val unchanged = existingFile != null &&
+                            existingFile.docId == entry.docId &&
+                            existingFile.name == entry.name &&
+                            existingFile.kind == typeInfo.kind.name &&
+                            existingFile.mime == typeInfo.mime &&
+                            existingFile.sizeBytes == entry.sizeBytes &&
+                            existingFile.lastModified == entry.lastModified
+                        if (!unchanged) {
+                            filesToUpsert.add(
+                                MediaFileEntity(
+                                    id = existingFile?.id ?: 0L,
+                                    folderId = targetFolder.id,
+                                    docId = entry.docId,
+                                    name = entry.name,
+                                    nameNorm = SearchNormalizer.normalize(entry.name),
+                                    relPath = childRelPath,
+                                    kind = typeInfo.kind.name,
+                                    mime = typeInfo.mime,
+                                    sizeBytes = entry.sizeBytes,
+                                    lastModified = entry.lastModified,
+                                    indexedAt = now,
+                                    isFavorite = existingFile?.isFavorite ?: false
+                                )
+                            )
+                        }
+                    }
+                }
+
+                if (filesToUpsert.isNotEmpty()) {
+                    mediaDao.upsertAll(filesToUpsert)
+                }
+
+                val staleFiles = existingFilesByRel.values.filter { it.relPath !in discoveredFileRels }
+                if (staleFiles.isNotEmpty()) {
+                    val staleIds = staleFiles.map { it.id }
+                    val staleRels = staleFiles.map { it.relPath }
+                    staleIds.chunked(500).forEach { mediaDao.deleteByIds(it) }
+                    staleRels.chunked(500).forEach {
+                        syncRecordDao.markUserDeletedByLocalRelPaths(it, now)
+                    }
+                }
+
+                val staleSubfolders = existingSubfoldersByRel.values.filter { it.relPath !in discoveredSubRels }
+                for (staleSub in staleSubfolders) {
+                    folderDao.deleteSubtreeByRelPath(staleSub.relPath)
+                    syncRecordDao.markUserDeletedByPrefix(staleSub.relPath, now)
+                }
+
+                true
+            }
+        } finally {
             scanMutex.unlock()
         }
     }

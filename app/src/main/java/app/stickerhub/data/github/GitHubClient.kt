@@ -80,6 +80,46 @@ class GitHubClient {
     }
 
     /**
+     * Queries GitHub Compare Commits API for incremental diff between [baseSha] and [headSha].
+     * Returns [CompareDiffResult.FallbackToFullTree] whenever the base commit is unreachable
+     * (e.g. force-push/GC), history diverged, or the change set hits GitHub's 300-file cap.
+     */
+    suspend fun compareCommits(
+        owner: String,
+        repo: String,
+        baseSha: String,
+        headSha: String,
+        token: String?
+    ): CompareDiffResult = withContext(Dispatchers.IO) {
+        val url = "$API_BASE/repos/$owner/$repo/compare/$baseSha...$headSha"
+        val req = baseRequest(url, token)
+            .header("Accept", ACCEPT_JSON)
+            .build()
+        val hasToken = !token.isNullOrBlank()
+        try {
+            client.newCall(req).execute().use { response ->
+                if (response.code == 404 || response.code == 422) {
+                    return@withContext CompareDiffResult.FallbackToFullTree
+                }
+                if (!response.isSuccessful) {
+                    throw mapHttpError(response, hasToken = hasToken)
+                }
+                val body = response.body.string()
+                val dto = json.decodeFromString(GitHubCompareResponse.serializer(), body)
+                val files = dto.files ?: return@withContext CompareDiffResult.FallbackToFullTree
+                if (dto.status !in setOf("ahead", "identical") || files.size >= COMPARE_MAX_FILES) {
+                    return@withContext CompareDiffResult.FallbackToFullTree
+                }
+                CompareDiffResult.Incremental(files)
+            }
+        } catch (e: AppErrorException) {
+            throw e
+        } catch (e: Throwable) {
+            throw mapNetworkException(e)
+        }
+    }
+
+    /**
      * Fetches the full blob tree for [commitSha]. If GitHub marks the recursive response as
      * truncated, automatically falls back to level-by-level tree traversal (Spec Section 6.5).
      */
@@ -320,6 +360,7 @@ class GitHubClient {
         private const val ACCEPT_RAW = "application/vnd.github.raw"
         private const val LFS_SNIFF_BYTES = 64
         private const val MAX_FALLBACK_TREE_REQUESTS = 500
+        private const val COMPARE_MAX_FILES = 300
 
         /**
          * Percent-encodes each path segment using UTF-8, encoding space as %20 (never '+').

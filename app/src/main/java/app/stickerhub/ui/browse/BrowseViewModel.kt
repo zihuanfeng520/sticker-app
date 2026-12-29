@@ -142,11 +142,20 @@ class BrowseViewModel(
         viewModelScope.launch {
             socialApps.value = container.shareHelper.queryInstalledSocialApps()
         }
+        if (initialFolderId != null && initialFolderId > 0L) {
+            viewModelScope.launch {
+                container.stickerRepository.quickScanFolder(initialFolderId)
+            }
+        }
     }
 
     fun openFolder(folderId: Long?) {
         selectedIds.value = emptySet()
         currentFolderId.value = folderId
+        // Lazy single-level quick scan (1 SAF query, millisecond refresh)
+        viewModelScope.launch {
+            container.stickerRepository.quickScanFolder(folderId)
+        }
     }
 
     fun navigateUp(): Boolean {
@@ -168,7 +177,12 @@ class BrowseViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            container.stickerRepository.rescan(isRootFolderChange = false)
+            val current = uiState.value.currentFolder
+            if (current == null || current.parentId == null) {
+                container.stickerRepository.rescan(isRootFolderChange = false)
+            } else {
+                container.stickerRepository.quickScanFolder(current.id)
+            }
         }
     }
 
