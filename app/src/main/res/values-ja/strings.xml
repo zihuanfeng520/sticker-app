@@ -225,6 +225,13 @@
     <string name="sort_name_desc">名前（降順・自然順）</string>
     <string name="sort_date_desc">更新日時（新しい順）</string>
     <string name="sort_date_asc">更新日時（古い順）</string>
+    <string name="settings_sync_mode">リポジトリ同期モード</string>
+    <string name="settings_sync_mode_keep_local">追加のみ（端末に保持）</string>
+    <string name="settings_sync_mode_keep_local_desc">新規・更新のみダウンロードし、リモート削除されたファイルも端末に保持します</string>
+    <string name="settings_sync_mode_mirror">ミラー同期（完全一致）</string>
+    <string name="settings_sync_mode_mirror_desc">現在のリポジトリ内容と完全一致させます（リモート削除分は端末からも削除し、不足分を再取得）</string>
+    <string name="settings_sync_on_launch">アプリ起動時に自動同期</string>
+    <string name="settings_sync_on_launch_summary">起動するたびに選択中の同期モードで登録済みリポジトリを自動同期します</string>
     <string name="settings_wifi_only">Wi-Fi 接続時のみダウンロード</string>
     <string name="settings_wifi_only_summary">モバイル通信での大量ダウンロードを防止</string>
     <string name="settings_auto_sync">バックグラウンド自動同期</string>

@@ -25,6 +25,7 @@ import app.stickerhub.data.settings.AppSettings
 import app.stickerhub.ui.navigation.AppNavGraph
 import app.stickerhub.ui.navigation.Routes
 import app.stickerhub.ui.theme.StickerHubTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -95,6 +96,11 @@ class MainActivity : AppCompatActivity() {
                 launchedStartupScan = true
                 // Background refresh on app startup; UI displays cached Room index immediately
                 container.stickerRepository.rescan(isRootFolderChange = false)
+                // If enabled in Settings, automatically sync subscribed repositories on app launch
+                val settings = container.settingsStore.settingsFlow.first()
+                if (settings.syncOnLaunch) {
+                    container.syncScheduler.syncAll()
+                }
             }
         }
     }

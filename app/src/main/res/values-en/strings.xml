@@ -229,6 +229,13 @@
     <string name="sort_name_desc">Name (Z to A, Natural)</string>
     <string name="sort_date_desc">Date Modified (Newest)</string>
     <string name="sort_date_asc">Date Modified (Oldest)</string>
+    <string name="settings_sync_mode">Repository Sync Mode</string>
+    <string name="settings_sync_mode_keep_local">Keep Local (Add Only)</string>
+    <string name="settings_sync_mode_keep_local_desc">Download new and updated stickers; keep local files when removed remotely</string>
+    <string name="settings_sync_mode_mirror">Mirror Repository (Exact Match)</string>
+    <string name="settings_sync_mode_mirror_desc">Match current repository contents; remove locally when deleted remotely and restore missing items</string>
+    <string name="settings_sync_on_launch">Auto-Sync on App Launch</string>
+    <string name="settings_sync_on_launch_summary">Automatically sync all subscribed repositories in the background when opening the app</string>
     <string name="settings_wifi_only">Download on Wi-Fi Only</string>
     <string name="settings_wifi_only_summary">Avoid cellular data when syncing stickers</string>
     <string name="settings_auto_sync">Background Sync</string>

@@ -12,6 +12,7 @@ import app.stickerhub.data.settings.AppSettings
 import app.stickerhub.data.settings.AutoSyncInterval
 import app.stickerhub.data.settings.PreviewBg
 import app.stickerhub.data.settings.SortOrder
+import app.stickerhub.data.settings.SyncMode
 import app.stickerhub.data.settings.ThemeMode
 import app.stickerhub.data.settings.ThumbSize
 import app.stickerhub.ui.common.UiText
@@ -131,6 +132,18 @@ class SettingsViewModel(
                 interval = interval,
                 wifiOnly = uiState.value.settings.wifiOnly
             )
+        }
+    }
+
+    fun setSyncMode(mode: SyncMode) {
+        viewModelScope.launch {
+            container.settingsStore.setSyncMode(mode)
+        }
+    }
+
+    fun setSyncOnLaunch(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settingsStore.setSyncOnLaunch(enabled)
         }
     }
 

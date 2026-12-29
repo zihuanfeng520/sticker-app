@@ -19,6 +19,7 @@ import app.stickerhub.data.saf.RootFolderStore
 import app.stickerhub.data.saf.RootValidationResult
 import app.stickerhub.data.saf.SafFileSystem
 import app.stickerhub.data.settings.SettingsStore
+import app.stickerhub.data.settings.SyncMode
 import app.stickerhub.domain.AppError
 import app.stickerhub.domain.AppErrorException
 import app.stickerhub.domain.FileNameSanitizer
@@ -122,9 +123,18 @@ class SyncEngine(
             }
 
             // 5. Check latest commit SHA with ETag
+            val syncMode = settings.syncMode
             val existingRecords = syncRecordDao.getByRepo(repoId)
-            val hasUnfinished = existingRecords.any {
-                it.state == SyncRecordState.PENDING || it.state == SyncRecordState.FAILED
+            val hasUnfinished = when (syncMode) {
+                SyncMode.KEEP_LOCAL -> existingRecords.any {
+                    it.state == SyncRecordState.PENDING || it.state == SyncRecordState.FAILED
+                }
+                SyncMode.MIRROR -> existingRecords.any {
+                    it.state == SyncRecordState.PENDING ||
+                        it.state == SyncRecordState.FAILED ||
+                        it.state == SyncRecordState.REMOTE_REMOVED ||
+                        it.state == SyncRecordState.USER_DELETED
+                }
             }
 
             val commitCheck = gitHubClient.getLatestCommitSha(
@@ -189,9 +199,18 @@ class SyncEngine(
             }
 
             // 7. Reconcile tree against sync_record
-            val plan = buildSyncPlan(repo, existingRecords, mediaBlobs, now)
+            val plan = buildSyncPlan(repo, existingRecords, mediaBlobs, syncMode, now)
             if (plan.recordsToUpsert.isNotEmpty()) {
                 plan.recordsToUpsert.chunked(500).forEach { syncRecordDao.upsertAll(it) }
+            }
+
+            // In MIRROR mode, remove local files that no longer exist in the remote repository
+            if (plan.recordsToDeleteLocally.isNotEmpty()) {
+                deleteRemovedFilesLocally(
+                    treeUri = treeUri,
+                    repoFolderName = repo.folderName,
+                    recordsToDelete = plan.recordsToDeleteLocally
+                )
             }
 
             // Ensure root folder entity and repo root SAF folder exist
@@ -335,6 +354,7 @@ class SyncEngine(
 
     private data class SyncPlan(
         val recordsToUpsert: List<SyncRecordEntity>,
+        val recordsToDeleteLocally: List<SyncRecordEntity>,
         val downloadTasks: List<DownloadTask>,
         val skippedCount: Int,
         val remoteRemovedCount: Int
@@ -344,6 +364,7 @@ class SyncEngine(
         repo: RepoEntity,
         existingRecords: List<SyncRecordEntity>,
         mediaBlobs: List<GitHubTreeEntry>,
+        syncMode: SyncMode,
         now: Long
     ): SyncPlan {
         val existingByRemotePath = existingRecords.associateBy { it.remotePath }
@@ -361,7 +382,6 @@ class SyncEngine(
 
             val remoteDir = parentOf(rec.remotePath)
             if (remoteDir.isNotEmpty()) {
-                // Map every remote directory prefix to its established local directory prefix
                 val remoteDirSegments = remoteDir.split('/')
                 val localDirWithoutRepo = localParent.removePrefix(repo.folderName).trimStart('/')
                 val localDirSegments = if (localDirWithoutRepo.isEmpty()) emptyList() else localDirWithoutRepo.split('/')
@@ -380,6 +400,7 @@ class SyncEngine(
         }
 
         val toUpsert = ArrayList<SyncRecordEntity>()
+        val toDeleteLocally = ArrayList<SyncRecordEntity>()
         val downloadTasks = ArrayList<DownloadTask>()
         var skipped = 0
         var remoteRemoved = 0
@@ -408,7 +429,7 @@ class SyncEngine(
                     toUpsert.add(record)
                     downloadTasks.add(DownloadTask(record, isUpdate = false))
                 }
-                existing.state == SyncRecordState.USER_DELETED -> {
+                existing.state == SyncRecordState.USER_DELETED && syncMode == SyncMode.KEEP_LOCAL -> {
                     skipped++
                 }
                 existing.state == SyncRecordState.SYNCED && existing.blobSha == blob.sha -> {
@@ -429,25 +450,79 @@ class SyncEngine(
             }
         }
 
-        // Mark remotely removed files as REMOTE_REMOVED while preserving local files
+        // Handle items no longer present in the remote repository
         for (existing in existingRecords) {
-            if (existing.remotePath !in remotePathSet && existing.state == SyncRecordState.SYNCED) {
-                toUpsert.add(
-                    existing.copy(
-                        state = SyncRecordState.REMOTE_REMOVED,
-                        updatedAt = now
-                    )
-                )
-                remoteRemoved++
+            if (existing.remotePath !in remotePathSet) {
+                when (syncMode) {
+                    SyncMode.KEEP_LOCAL -> {
+                        if (existing.state == SyncRecordState.SYNCED) {
+                            toUpsert.add(
+                                existing.copy(
+                                    state = SyncRecordState.REMOTE_REMOVED,
+                                    updatedAt = now
+                                )
+                            )
+                            remoteRemoved++
+                        }
+                    }
+                    SyncMode.MIRROR -> {
+                        toDeleteLocally.add(existing)
+                        remoteRemoved++
+                    }
+                }
             }
         }
 
         return SyncPlan(
             recordsToUpsert = toUpsert,
+            recordsToDeleteLocally = toDeleteLocally,
             downloadTasks = downloadTasks,
             skippedCount = skipped,
             remoteRemovedCount = remoteRemoved
         )
+    }
+
+    private suspend fun deleteRemovedFilesLocally(
+        treeUri: Uri,
+        repoFolderName: String,
+        recordsToDelete: List<SyncRecordEntity>
+    ) {
+        val mediaDao = database.mediaFileDao()
+        val folderDao = database.folderDao()
+        val syncRecordDao = database.syncRecordDao()
+        val affectedParentRelPaths = HashSet<String>()
+
+        for (record in recordsToDelete) {
+            coroutineContext.ensureActive()
+            val media = mediaDao.getByRelPath(record.localRelPath)
+            if (media != null) {
+                val uri = saf.buildDocumentUri(treeUri, media.docId)
+                saf.delete(uri)
+                mediaDao.deleteById(media.id)
+                val parentRel = parentOf(record.localRelPath)
+                if (parentRel.isNotEmpty() && parentRel != repoFolderName) {
+                    affectedParentRelPaths.add(parentRel)
+                }
+            }
+            syncRecordDao.deleteSingle(record.repoId, record.remotePath)
+        }
+
+        // Remove emptied subfolders beneath the repo folder (deepest first), never the repo root
+        val orderedDirs = affectedParentRelPaths.sortedByDescending { it.count { ch -> ch == '/' } }
+        for (relPath in orderedDirs) {
+            var current = relPath
+            while (current.isNotEmpty() && current != repoFolderName && current.startsWith("$repoFolderName/")) {
+                val folder = folderDao.getByRelPath(current) ?: break
+                val children = saf.listChildren(treeUri, folder.docId)
+                if (children != null && children.isEmpty()) {
+                    saf.delete(saf.buildDocumentUri(treeUri, folder.docId))
+                    folderDao.deleteById(folder.id)
+                    current = parentOf(current)
+                } else {
+                    break
+                }
+            }
+        }
     }
 
     private fun computeStableLocalRelPath(

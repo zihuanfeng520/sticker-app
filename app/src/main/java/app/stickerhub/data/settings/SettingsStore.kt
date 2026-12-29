@@ -45,6 +45,13 @@ enum class AutoSyncInterval(val hours: Long) {
     HOURS_24(24L)
 }
 
+enum class SyncMode {
+    /** Additive only: download new/updated stickers, keep local files if removed remotely. */
+    KEEP_LOCAL,
+    /** Exact mirror: match current repository contents (add missing, remove remotely-deleted). */
+    MIRROR
+}
+
 data class AppSettings(
     val sortOrder: SortOrder = SortOrder.NAME_ASC,
     val thumbSize: ThumbSize = ThumbSize.MEDIUM,
@@ -54,6 +61,8 @@ data class AppSettings(
     val dynamicColor: Boolean = false,
     val wifiOnly: Boolean = false,
     val autoSyncInterval: AutoSyncInterval = AutoSyncInterval.OFF,
+    val syncMode: SyncMode = SyncMode.KEEP_LOCAL,
+    val syncOnLaunch: Boolean = false,
     val recentSearches: List<String> = emptyList()
 )
 
@@ -70,6 +79,8 @@ class SettingsStore(private val context: Context) {
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val AUTO_SYNC = stringPreferencesKey("auto_sync")
+        val SYNC_MODE = stringPreferencesKey("sync_mode")
+        val SYNC_ON_LAUNCH = booleanPreferencesKey("sync_on_launch")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
     }
 
@@ -83,6 +94,8 @@ class SettingsStore(private val context: Context) {
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             wifiOnly = prefs[Keys.WIFI_ONLY] ?: false,
             autoSyncInterval = prefs[Keys.AUTO_SYNC]?.let { parseEnum(it, AutoSyncInterval.OFF) } ?: AutoSyncInterval.OFF,
+            syncMode = prefs[Keys.SYNC_MODE]?.let { parseEnum(it, SyncMode.KEEP_LOCAL) } ?: SyncMode.KEEP_LOCAL,
+            syncOnLaunch = prefs[Keys.SYNC_ON_LAUNCH] ?: false,
             recentSearches = decodeRecentSearches(prefs[Keys.RECENT_SEARCHES])
         )
     }
@@ -117,6 +130,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAutoSyncInterval(interval: AutoSyncInterval) {
         dataStore.edit { it[Keys.AUTO_SYNC] = interval.name }
+    }
+
+    suspend fun setSyncMode(mode: SyncMode) {
+        dataStore.edit { it[Keys.SYNC_MODE] = mode.name }
+    }
+
+    suspend fun setSyncOnLaunch(enabled: Boolean) {
+        dataStore.edit { it[Keys.SYNC_ON_LAUNCH] = enabled }
     }
 
     suspend fun addRecentSearch(query: String) {

@@ -320,6 +320,9 @@ interface SyncRecordDao {
     )
     suspend fun resetSingleToPending(repoId: Long, remotePath: String, updatedAt: Long)
 
+    @Query("DELETE FROM sync_record WHERE repoId = :repoId AND remotePath = :remotePath")
+    suspend fun deleteSingle(repoId: Long, remotePath: String)
+
     @Query("DELETE FROM sync_record WHERE repoId = :repoId")
     suspend fun deleteByRepo(repoId: Long)
 }

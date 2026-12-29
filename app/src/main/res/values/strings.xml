@@ -225,6 +225,13 @@
     <string name="sort_name_desc">名稱（Z 到 A，自然排序）</string>
     <string name="sort_date_desc">修改時間（新到舊）</string>
     <string name="sort_date_asc">修改時間（舊到新）</string>
+    <string name="settings_sync_mode">倉庫同步模式</string>
+    <string name="settings_sync_mode_keep_local">下載倉庫貼圖（只多不少）</string>
+    <string name="settings_sync_mode_keep_local_desc">僅新增與更新貼圖；遠端刪除的貼圖仍保留於手機</string>
+    <string name="settings_sync_mode_mirror">同步倉庫現有貼圖（同多同少）</string>
+    <string name="settings_sync_mode_mirror_desc">與目前倉庫內容保持一致；遠端刪除時同步自手機移除，缺少項目也會補回</string>
+    <string name="settings_sync_on_launch">開啟 App 時自動同步</string>
+    <string name="settings_sync_on_launch_summary">每次開啟 App 自動於背景依目前模式同步所有已訂閱倉庫</string>
     <string name="settings_wifi_only">僅在 Wi-Fi 下載</string>
     <string name="settings_wifi_only_summary">避免使用行動網路下載大量貼圖</string>
     <string name="settings_auto_sync">背景自動同步</string>

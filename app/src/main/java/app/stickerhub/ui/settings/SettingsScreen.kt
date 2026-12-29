@@ -60,6 +60,7 @@ import app.stickerhub.data.saf.RootFolderStore
 import app.stickerhub.data.settings.AutoSyncInterval
 import app.stickerhub.data.settings.PreviewBg
 import app.stickerhub.data.settings.SortOrder
+import app.stickerhub.data.settings.SyncMode
 import app.stickerhub.data.settings.ThemeMode
 import app.stickerhub.data.settings.ThumbSize
 import app.stickerhub.ui.common.Formatters
@@ -71,6 +72,7 @@ private enum class SettingsDialogKind {
     THUMB_SIZE,
     PREVIEW_BG,
     SORT_ORDER,
+    SYNC_MODE,
     AUTO_SYNC,
     LANGUAGE
 }
@@ -256,6 +258,20 @@ fun SettingsScreen(
 
             // Sync
             SettingsSection(title = stringResource(R.string.settings_section_sync)) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_sync_mode),
+                    subtitle = syncModeLabel(state.settings.syncMode),
+                    showChevron = true,
+                    onClick = { activeDialog = SettingsDialogKind.SYNC_MODE }
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_sync_on_launch),
+                    subtitle = stringResource(R.string.settings_sync_on_launch_summary),
+                    checked = state.settings.syncOnLaunch,
+                    onCheckedChange = viewModel::setSyncOnLaunch
+                )
+                SettingsDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_wifi_only),
                     subtitle = stringResource(R.string.settings_wifi_only_summary),
@@ -338,6 +354,29 @@ fun SettingsScreen(
                 selected = state.settings.sortOrder,
                 onSelect = {
                     viewModel.setSortOrder(it)
+                    activeDialog = null
+                },
+                onDismiss = { activeDialog = null }
+            )
+        }
+        SettingsDialogKind.SYNC_MODE -> {
+            SingleChoiceDescriptionDialog(
+                title = stringResource(R.string.settings_sync_mode),
+                options = listOf(
+                    Triple(
+                        SyncMode.KEEP_LOCAL,
+                        stringResource(R.string.settings_sync_mode_keep_local),
+                        stringResource(R.string.settings_sync_mode_keep_local_desc)
+                    ),
+                    Triple(
+                        SyncMode.MIRROR,
+                        stringResource(R.string.settings_sync_mode_mirror),
+                        stringResource(R.string.settings_sync_mode_mirror_desc)
+                    )
+                ),
+                selected = state.settings.syncMode,
+                onSelect = {
+                    viewModel.setSyncMode(it)
                     activeDialog = null
                 },
                 onDismiss = { activeDialog = null }
@@ -541,6 +580,72 @@ private fun <T> SingleChoiceDialog(
             }
         }
     )
+}
+
+@Composable
+private fun <T> SingleChoiceDescriptionDialog(
+    title: String,
+    options: List<Triple<T, String, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(Dimens.RadiusCard),
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                options.forEach { (value, label, description) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .clickable { onSelect(value) }
+                            .padding(vertical = Dimens.Space4),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        RadioButton(
+                            selected = value == selected,
+                            onClick = { onSelect(value) }
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space8))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun syncModeLabel(mode: SyncMode): String = when (mode) {
+    SyncMode.KEEP_LOCAL -> stringResource(R.string.settings_sync_mode_keep_local)
+    SyncMode.MIRROR -> stringResource(R.string.settings_sync_mode_mirror)
 }
 
 @Composable
