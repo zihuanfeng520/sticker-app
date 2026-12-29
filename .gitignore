@@ -34,7 +34,7 @@ Thumbs.db
 .env.*
 *.log
 *.vault
-data/
+/data/
 settings.json
 memory.json
 memory_index.db
