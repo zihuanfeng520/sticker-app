@@ -78,7 +78,8 @@ data class FolderEntity(
     indices = [
         Index(value = ["folderId"]),
         Index(value = ["nameNorm"]),
-        Index(value = ["relPath"], unique = true)
+        Index(value = ["relPath"], unique = true),
+        Index(value = ["isFavorite"])
     ]
 )
 data class MediaFileEntity(
@@ -92,7 +93,8 @@ data class MediaFileEntity(
     val mime: String,
     val sizeBytes: Long,
     val lastModified: Long,
-    val indexedAt: Long = System.currentTimeMillis()
+    val indexedAt: Long = System.currentTimeMillis(),
+    val isFavorite: Boolean = false
 )
 
 @Entity(

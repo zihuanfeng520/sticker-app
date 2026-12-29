@@ -64,6 +64,8 @@ import app.stickerhub.data.settings.SyncMode
 import app.stickerhub.data.settings.ThemeMode
 import app.stickerhub.data.settings.ThumbSize
 import app.stickerhub.ui.common.Formatters
+import app.stickerhub.ui.common.UpdateAvailableDialog
+import app.stickerhub.ui.common.openUpdateDownloadUrl
 import app.stickerhub.ui.theme.Dimens
 import app.stickerhub.ui.theme.tabularNums
 
@@ -297,12 +299,24 @@ fun SettingsScreen(
                     onClick = { activeDialog = SettingsDialogKind.LANGUAGE }
                 )
                 SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_auto_check_update),
+                    subtitle = stringResource(R.string.settings_auto_check_update_summary),
+                    checked = state.settings.autoCheckAppUpdate,
+                    onCheckedChange = viewModel::setAutoCheckAppUpdate
+                )
+                SettingsDivider()
                 SettingsRow(
-                    title = stringResource(R.string.settings_about),
-                    subtitle = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                    tabularSubtitle = true,
-                    enabled = false,
-                    onClick = {}
+                    title = stringResource(R.string.settings_check_update_now),
+                    subtitle = if (state.isCheckingUpdate) {
+                        stringResource(R.string.update_checking)
+                    } else {
+                        stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)
+                    },
+                    tabularSubtitle = !state.isCheckingUpdate,
+                    showChevron = !state.isCheckingUpdate,
+                    enabled = !state.isCheckingUpdate,
+                    onClick = viewModel::checkForUpdatesNow
                 )
             }
 
@@ -407,6 +421,17 @@ fun SettingsScreen(
             )
         }
         null -> Unit
+    }
+
+    state.availableUpdate?.let { info ->
+        UpdateAvailableDialog(
+            info = info,
+            onDownload = {
+                viewModel.dismissUpdateDialog()
+                openUpdateDownloadUrl(context, info)
+            },
+            onDismiss = viewModel::dismissUpdateDialog
+        )
     }
 }
 

@@ -21,7 +21,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
+import app.stickerhub.data.github.AppUpdateCheckResult
+import app.stickerhub.data.github.AppUpdateInfo
 import app.stickerhub.data.settings.AppSettings
+import app.stickerhub.ui.common.UpdateAvailableDialog
+import app.stickerhub.ui.common.openUpdateDownloadUrl
 import app.stickerhub.ui.navigation.AppNavGraph
 import app.stickerhub.ui.navigation.Routes
 import app.stickerhub.ui.theme.StickerHubTheme
@@ -31,7 +35,8 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private var rootPermissionValid by mutableStateOf<Boolean?>(null)
-    private var launchedStartupScan = false
+    private var launchedStartupChecks = false
+    private var availableUpdate by mutableStateOf<AppUpdateInfo?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -81,6 +86,17 @@ class MainActivity : AppCompatActivity() {
                         startDestination = initialStartDest,
                         navController = navController
                     )
+
+                    availableUpdate?.let { info ->
+                        UpdateAvailableDialog(
+                            info = info,
+                            onDownload = {
+                                availableUpdate = null
+                                openUpdateDownloadUrl(this@MainActivity, info)
+                            },
+                            onDismiss = { availableUpdate = null }
+                        )
+                    }
                 }
             }
         }
@@ -92,14 +108,26 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val valid = container.rootFolderStore.isCurrentRootValid()
             rootPermissionValid = valid
-            if (valid && !launchedStartupScan) {
-                launchedStartupScan = true
-                // Background refresh on app startup; UI displays cached Room index immediately
-                container.stickerRepository.rescan(isRootFolderChange = false)
-                // If enabled in Settings, automatically sync subscribed repositories on app launch
+            if (!launchedStartupChecks) {
+                launchedStartupChecks = true
                 val settings = container.settingsStore.settingsFlow.first()
-                if (settings.syncOnLaunch) {
-                    container.syncScheduler.syncAll()
+
+                // Auto-detect local & repository changes only when enabled in Settings
+                if (valid && settings.syncOnLaunch) {
+                    launch {
+                        container.stickerRepository.rescan(isRootFolderChange = false)
+                        container.syncScheduler.syncAll()
+                    }
+                }
+
+                // Auto-check GitHub Releases for newer app versions when enabled in Settings
+                if (settings.autoCheckAppUpdate) {
+                    launch {
+                        val result = container.appUpdateChecker.checkLatestRelease()
+                        if (result is AppUpdateCheckResult.UpdateAvailable) {
+                            availableUpdate = result.info
+                        }
+                    }
                 }
             }
         }

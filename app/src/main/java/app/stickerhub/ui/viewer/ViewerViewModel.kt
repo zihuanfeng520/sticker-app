@@ -42,6 +42,7 @@ class ViewerViewModel(
     private val folderId: Long?,
     private val query: String?,
     private val kindName: String?,
+    private val favoritesOnly: Boolean,
     private val requestedIndex: Int
 ) : ViewModel() {
 
@@ -55,12 +56,17 @@ class ViewerViewModel(
         viewModelScope.launch {
             val treeUri = container.stickerRepository.getRootTreeUri()
             val settings = container.settingsStore.settingsFlow.first()
-            val files = if (source == Routes.VIEWER_SOURCE_SEARCH && !query.isNullOrBlank()) {
+            val files = if (source == Routes.VIEWER_SOURCE_SEARCH) {
                 val scopeRelPath = folderId?.let { container.stickerRepository.getFolderById(it)?.relPath }
                 val kind = kindName?.takeIf { it.isNotBlank() }?.let {
                     runCatching { MediaKind.valueOf(it) }.getOrNull()
                 }
-                container.stickerRepository.searchFilesOnce(query, scopeRelPath, kind)
+                container.stickerRepository.searchFilesOnce(
+                    query = query.orEmpty(),
+                    scopeFolderRelPath = scopeRelPath,
+                    kind = kind,
+                    favoritesOnly = favoritesOnly
+                )
             } else {
                 container.stickerRepository.getFolderFilesSorted(folderId ?: 0L, settings.sortOrder)
             }
@@ -90,6 +96,19 @@ class ViewerViewModel(
                     if (ok) R.string.clipboard_copied else R.string.clipboard_copy_failed
                 )
             )
+        }
+    }
+
+    fun toggleFavorite(file: MediaFileEntity) {
+        viewModelScope.launch {
+            container.stickerRepository.toggleFavorite(file.id)
+            _uiState.update { state ->
+                state.copy(
+                    files = state.files.map { item ->
+                        if (item.id == file.id) item.copy(isFavorite = !item.isFavorite) else item
+                    }
+                )
+            }
         }
     }
 
@@ -169,11 +188,12 @@ class ViewerViewModel(
             folderId: Long?,
             query: String?,
             kindName: String?,
+            favoritesOnly: Boolean,
             index: Int
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ViewerViewModel(container, source, folderId, query, kindName, index) as T
+                return ViewerViewModel(container, source, folderId, query, kindName, favoritesOnly, index) as T
             }
         }
     }

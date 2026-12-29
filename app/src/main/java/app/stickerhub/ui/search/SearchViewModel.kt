@@ -38,6 +38,7 @@ data class SearchUiState(
     val scopeFolder: FolderEntity? = null,
     val useCurrentFolderScope: Boolean = false,
     val selectedKind: MediaKind? = null,
+    val favoritesOnly: Boolean = false,
     val folders: List<FolderEntity> = emptyList(),
     val files: List<MediaFileEntity> = emptyList(),
     val isTruncated: Boolean = false,
@@ -51,6 +52,9 @@ data class SearchUiState(
 ) {
     val activeScopeFolderId: Long?
         get() = if (useCurrentFolderScope) scopeFolder?.id else null
+
+    val hasActiveFilterOrQuery: Boolean
+        get() = query.isNotBlank() || selectedKind != null || favoritesOnly
 }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -63,6 +67,7 @@ class SearchViewModel(
     private val scopeFolder = MutableStateFlow<FolderEntity?>(null)
     private val useCurrentFolderScope = MutableStateFlow(false)
     private val selectedKind = MutableStateFlow<MediaKind?>(null)
+    private val favoritesOnly = MutableStateFlow(false)
 
     private val socialApps = MutableStateFlow<List<SocialAppShortcut>>(emptyList())
     private val actionSheetFile = MutableStateFlow<MediaFileEntity?>(null)
@@ -77,28 +82,31 @@ class SearchViewModel(
         queryFlow.debounce(250L),
         scopeFolder,
         useCurrentFolderScope,
-        selectedKind
-    ) { q, folder, useScope, kind ->
+        selectedKind,
+        favoritesOnly
+    ) { q, folder, useScope, kind, favOnly ->
         SearchParams(
             query = q,
             scopeRelPath = if (useScope) folder?.relPath?.ifEmpty { null } else null,
-            kind = kind
+            kind = kind,
+            favoritesOnly = favOnly
         )
     }.flatMapLatest { params ->
-        if (params.query.isBlank()) {
+        if (params.query.isBlank() && params.kind == null && !params.favoritesOnly) {
             flowOf(SearchResultData(emptyList(), emptyList(), isTruncated = false))
         } else {
             container.stickerRepository.search(
                 query = params.query,
                 scopeFolderRelPath = params.scopeRelPath,
-                kind = params.kind
+                kind = params.kind,
+                favoritesOnly = params.favoritesOnly
             )
         }
     }
 
     val uiState: StateFlow<SearchUiState> = combine(
-        combine(queryFlow, scopeFolder, useCurrentFolderScope, selectedKind) { q, folder, useScope, kind ->
-            FilterTuple(q, folder, useScope, kind)
+        combine(queryFlow, scopeFolder, useCurrentFolderScope, selectedKind, favoritesOnly) { q, folder, useScope, kind, favOnly ->
+            FilterTuple(q, folder, useScope, kind, favOnly)
         },
         searchResultsFlow,
         container.stickerRepository.observeRootTreeUri(),
@@ -112,6 +120,7 @@ class SearchViewModel(
             scopeFolder = filter.scopeFolder,
             useCurrentFolderScope = filter.useCurrentFolderScope,
             selectedKind = filter.selectedKind,
+            favoritesOnly = filter.favoritesOnly,
             folders = results.folders,
             files = results.files,
             isTruncated = results.isTruncated,
@@ -181,6 +190,16 @@ class SearchViewModel(
 
     fun setSelectedKind(kind: MediaKind?) {
         selectedKind.value = kind
+    }
+
+    fun toggleFavoritesFilter() {
+        favoritesOnly.value = !favoritesOnly.value
+    }
+
+    fun toggleFavorite(fileId: Long) {
+        viewModelScope.launch {
+            container.stickerRepository.toggleFavorite(fileId)
+        }
     }
 
     fun buildUri(docId: String): Uri? {
@@ -262,14 +281,16 @@ class SearchViewModel(
     private data class SearchParams(
         val query: String,
         val scopeRelPath: String?,
-        val kind: MediaKind?
+        val kind: MediaKind?,
+        val favoritesOnly: Boolean
     )
 
     private data class FilterTuple(
         val query: String,
         val scopeFolder: FolderEntity?,
         val useCurrentFolderScope: Boolean,
-        val selectedKind: MediaKind?
+        val selectedKind: MediaKind?,
+        val favoritesOnly: Boolean
     )
 
     private data class ModalTuple(

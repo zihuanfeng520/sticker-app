@@ -219,6 +219,12 @@ interface MediaFileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(files: List<MediaFileEntity>)
 
+    @Query("UPDATE media_file SET isFavorite = CASE WHEN isFavorite = 0 THEN 1 ELSE 0 END WHERE id = :fileId")
+    suspend fun toggleFavorite(fileId: Long)
+
+    @Query("UPDATE media_file SET isFavorite = :isFavorite WHERE id = :fileId")
+    suspend fun setFavorite(fileId: Long, isFavorite: Boolean)
+
     @Query("DELETE FROM media_file WHERE id = :id")
     suspend fun deleteById(id: Long)
 

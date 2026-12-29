@@ -259,7 +259,8 @@ fun BrowseScreen(
                         } else {
                             viewModel.openActionSheet(file)
                         }
-                    }
+                    },
+                    onToggleFavorite = { file -> viewModel.toggleFavorite(file.id) }
                 )
             }
         }

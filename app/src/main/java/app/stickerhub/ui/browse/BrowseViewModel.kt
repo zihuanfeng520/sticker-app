@@ -201,6 +201,12 @@ class BrowseViewModel(
         selectedIds.value = emptySet()
     }
 
+    fun toggleFavorite(fileId: Long) {
+        viewModelScope.launch {
+            container.stickerRepository.toggleFavorite(fileId)
+        }
+    }
+
     fun openActionSheet(file: MediaFileEntity) {
         actionSheetFile.value = file
     }

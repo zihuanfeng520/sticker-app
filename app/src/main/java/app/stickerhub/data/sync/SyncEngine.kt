@@ -687,7 +687,8 @@ class SyncEngine(
                             mime = typeInfo.mime,
                             sizeBytes = finalSize,
                             lastModified = metaModified,
-                            indexedAt = now
+                            indexedAt = now,
+                            isFavorite = existingMedia?.isFavorite ?: false
                         )
                     )
                     database.syncRecordDao().upsert(

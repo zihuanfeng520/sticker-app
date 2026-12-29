@@ -31,6 +31,8 @@
     <string name="action_stop_sync">同期を中止</string>
     <string name="action_add_repo">リポジトリを追加</string>
     <string name="action_refresh">更新</string>
+    <string name="action_favorite">お気に入り</string>
+    <string name="action_favorited">登録済み</string>
 
     <!-- Setup -->
     <string name="setup_title">親フォルダを選択</string>
@@ -120,6 +122,7 @@
     <string name="search_scope_all">すべてのフォルダ</string>
     <string name="search_scope_current">現在のフォルダ</string>
     <string name="search_filter_all">すべて</string>
+    <string name="search_filter_favorite">お気に入り</string>
     <string name="search_filter_image">画像</string>
     <string name="search_filter_gif">GIF</string>
     <string name="search_filter_video">動画</string>
@@ -230,8 +233,8 @@
     <string name="settings_sync_mode_keep_local_desc">新規・更新のみダウンロードし、リモート削除されたファイルも端末に保持します</string>
     <string name="settings_sync_mode_mirror">ミラー同期（完全一致）</string>
     <string name="settings_sync_mode_mirror_desc">現在のリポジトリ内容と完全一致させます（リモート削除分は端末からも削除し、不足分を再取得）</string>
-    <string name="settings_sync_on_launch">アプリ起動時に自動同期</string>
-    <string name="settings_sync_on_launch_summary">起動するたびに選択中の同期モードで登録済みリポジトリを自動同期します</string>
+    <string name="settings_sync_on_launch">起動時に変更を自動検出して更新</string>
+    <string name="settings_sync_on_launch_summary">オンで起動ごとに端末スキャンとリポジトリ同期を自動実行、オフ時は手動同期のみ</string>
     <string name="settings_wifi_only">Wi-Fi 接続時のみダウンロード</string>
     <string name="settings_wifi_only_summary">モバイル通信での大量ダウンロードを防止</string>
     <string name="settings_auto_sync">バックグラウンド自動同期</string>
@@ -246,6 +249,16 @@
     <string name="settings_language_ja">日本語</string>
     <string name="settings_about">StickerHub について</string>
     <string name="settings_version">バージョン %1$s</string>
+    <string name="settings_auto_check_update">起動時にアップデートを自動確認</string>
+    <string name="settings_auto_check_update_summary">起動時に GitHub Releases の新バージョンを自動で確認します</string>
+    <string name="settings_check_update_now">アップデートを確認</string>
+    <string name="update_checking">確認中</string>
+    <string name="update_up_to_date">最新バージョンです</string>
+    <string name="update_check_failed">確認に失敗しました。時間をおいて再試行してください</string>
+    <string name="update_available_title">新バージョン %1$s が利用可能</string>
+    <string name="update_version_compare">現在 v%1$s・最新 %2$s</string>
+    <string name="update_later">あとで</string>
+    <string name="update_download">ダウンロード</string>
 
     <!-- Notifications -->
     <string name="notif_channel_sync_progress_name">同期の進行状況</string>

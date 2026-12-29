@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
@@ -75,7 +77,7 @@ import app.stickerhub.ui.viewer.InfoSheet
 fun SearchScreen(
     viewModel: SearchViewModel,
     onOpenFolder: (folderId: Long) -> Unit,
-    onOpenViewer: (folderId: Long?, query: String, kind: String?, index: Int) -> Unit,
+    onOpenViewer: (folderId: Long?, query: String, kind: String?, favoritesOnly: Boolean, index: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -182,6 +184,26 @@ fun SearchScreen(
                         }
                     }
 
+                    item(key = "filter_favorites") {
+                        FilterChip(
+                            selected = state.favoritesOnly,
+                            onClick = viewModel::toggleFavoritesFilter,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (state.favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(stringResource(R.string.search_filter_favorite)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.error
+                            )
+                        )
+                    }
+
                     val kindFilters = listOf(
                         null to R.string.search_filter_all,
                         MediaKind.IMAGE to R.string.search_filter_image,
@@ -216,7 +238,7 @@ fun SearchScreen(
                 .padding(innerPadding)
         ) {
             when {
-                state.query.isBlank() -> {
+                !state.hasActiveFilterOrQuery -> {
                     if (state.settings.recentSearches.isEmpty()) {
                         EmptyState(
                             icon = Icons.Rounded.Search,
@@ -446,12 +468,15 @@ fun SearchScreen(
                                         animateGif = state.settings.gridAnimateGif,
                                         selectionMode = false,
                                         isSelected = false,
+                                        isFavorite = file.isFavorite,
+                                        onToggleFavorite = { viewModel.toggleFavorite(file.id) },
                                         onClick = {
                                             viewModel.submitSearch()
                                             onOpenViewer(
                                                 state.activeScopeFolderId,
                                                 state.query,
                                                 state.selectedKind?.name,
+                                                state.favoritesOnly,
                                                 index
                                             )
                                         },

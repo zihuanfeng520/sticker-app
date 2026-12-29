@@ -124,48 +124,62 @@ class StickerRepository(
     fun search(
         query: String,
         scopeFolderRelPath: String?,
-        kind: MediaKind?
+        kind: MediaKind?,
+        favoritesOnly: Boolean = false
     ): Flow<SearchResultData> {
         val tokens = SearchNormalizer.tokenize(query)
-        if (tokens.isEmpty()) {
+        val hasFilter = kind != null || favoritesOnly
+        if (tokens.isEmpty() && !hasFilter) {
             return flowOf(SearchResultData(emptyList(), emptyList(), isTruncated = false))
         }
         val normQuery = SearchNormalizer.normalize(query)
 
-        val folderSql = buildSearchQuery(
-            table = "folder",
-            tokens = tokens,
-            scopeRelPath = scopeFolderRelPath,
-            kind = null,
-            excludeRoot = true
-        )
+        val foldersFlow: Flow<List<FolderEntity>> = if (tokens.isNotEmpty() && !favoritesOnly && kind == null) {
+            val folderSql = buildSearchQuery(
+                table = "folder",
+                tokens = tokens,
+                scopeRelPath = scopeFolderRelPath,
+                kind = null,
+                favoritesOnly = false,
+                excludeRoot = true
+            )
+            folderDao.searchFolders(folderSql)
+        } else {
+            flowOf(emptyList())
+        }
+
         val fileSql = buildSearchQuery(
             table = "media_file",
             tokens = tokens,
             scopeRelPath = scopeFolderRelPath,
             kind = kind,
+            favoritesOnly = favoritesOnly,
             excludeRoot = false
         )
 
         return combine(
-            folderDao.searchFolders(folderSql),
+            foldersFlow,
             mediaDao.searchFiles(fileSql)
         ) { rawFolders, rawFiles ->
             val truncated = rawFiles.size > SEARCH_LIMIT || rawFolders.size > SEARCH_LIMIT
             val folders = rawFolders
                 .take(SEARCH_LIMIT)
                 .sortedWith(
-                    compareByDescending<FolderEntity> { it.nameNorm.startsWith(normQuery) }
+                    compareByDescending<FolderEntity> { normQuery.isNotEmpty() && it.nameNorm.startsWith(normQuery) }
                         .thenComparator { a, b -> NaturalSort.compare(a.name, b.name) }
                 )
             val files = rawFiles
                 .take(SEARCH_LIMIT)
                 .sortedWith(
-                    compareByDescending<MediaFileEntity> { it.nameNorm.startsWith(normQuery) }
+                    compareByDescending<MediaFileEntity> { normQuery.isNotEmpty() && it.nameNorm.startsWith(normQuery) }
                         .thenComparator { a, b -> NaturalSort.compare(a.name, b.name) }
                 )
             SearchResultData(folders = folders, files = files, isTruncated = truncated)
         }
+    }
+
+    suspend fun toggleFavorite(fileId: Long) = withContext(Dispatchers.IO) {
+        mediaDao.toggleFavorite(fileId)
     }
 
     suspend fun getFolderFilesSorted(folderId: Long, sortOrder: SortOrder): List<MediaFileEntity> =
@@ -181,16 +195,24 @@ class StickerRepository(
     suspend fun searchFilesOnce(
         query: String,
         scopeFolderRelPath: String?,
-        kind: MediaKind?
+        kind: MediaKind?,
+        favoritesOnly: Boolean = false
     ): List<MediaFileEntity> = withContext(Dispatchers.IO) {
         val tokens = SearchNormalizer.tokenize(query)
-        if (tokens.isEmpty()) return@withContext emptyList()
+        if (tokens.isEmpty() && kind == null && !favoritesOnly) return@withContext emptyList()
         val normQuery = SearchNormalizer.normalize(query)
-        val sql = buildSearchQuery("media_file", tokens, scopeFolderRelPath, kind, excludeRoot = false)
+        val sql = buildSearchQuery(
+            table = "media_file",
+            tokens = tokens,
+            scopeRelPath = scopeFolderRelPath,
+            kind = kind,
+            favoritesOnly = favoritesOnly,
+            excludeRoot = false
+        )
         mediaDao.searchFilesOnce(sql)
             .take(SEARCH_LIMIT)
             .sortedWith(
-                compareByDescending<MediaFileEntity> { it.nameNorm.startsWith(normQuery) }
+                compareByDescending<MediaFileEntity> { normQuery.isNotEmpty() && it.nameNorm.startsWith(normQuery) }
                     .thenComparator { a, b -> NaturalSort.compare(a.name, b.name) }
             )
     }
@@ -273,6 +295,7 @@ class StickerRepository(
         tokens: List<String>,
         scopeRelPath: String?,
         kind: MediaKind?,
+        favoritesOnly: Boolean,
         excludeRoot: Boolean
     ): SimpleSQLiteQuery {
         val whereClauses = ArrayList<String>()
@@ -293,13 +316,18 @@ class StickerRepository(
             args.add(kind.name)
         }
 
+        if (favoritesOnly) {
+            whereClauses.add("isFavorite = 1")
+        }
+
         for (token in tokens) {
             val escaped = SearchNormalizer.escapeLike(token)
             whereClauses.add("nameNorm LIKE ? ESCAPE '\\'")
             args.add("%$escaped%")
         }
 
-        val sql = "SELECT * FROM $table WHERE ${whereClauses.joinToString(" AND ")} LIMIT ${SEARCH_LIMIT + 1}"
+        val wherePart = if (whereClauses.isEmpty()) "1 = 1" else whereClauses.joinToString(" AND ")
+        val sql = "SELECT * FROM $table WHERE $wherePart LIMIT ${SEARCH_LIMIT + 1}"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 

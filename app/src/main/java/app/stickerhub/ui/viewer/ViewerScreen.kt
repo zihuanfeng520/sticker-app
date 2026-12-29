@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Share
@@ -46,10 +48,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ fun ViewerScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val reducedMotion = LocalReducedMotion.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -338,6 +344,17 @@ fun ViewerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ViewerActionButton(
+                    icon = if (currentFile.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    label = stringResource(
+                        if (currentFile.isFavorite) R.string.action_favorited else R.string.action_favorite
+                    ),
+                    tint = if (currentFile.isFavorite) Color(0xFFFF453A) else ViewerOnBackground,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.toggleFavorite(currentFile)
+                    }
+                )
+                ViewerActionButton(
                     icon = Icons.Rounded.ContentCopy,
                     label = stringResource(R.string.action_copy),
                     onClick = { viewModel.copyFile(currentFile) }
@@ -400,7 +417,8 @@ fun ViewerScreen(
 private fun ViewerActionButton(
     icon: ImageVector,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    tint: Color = ViewerOnBackground
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
@@ -412,7 +430,7 @@ private fun ViewerActionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = ViewerOnBackground
+                tint = tint
             )
         }
         Text(

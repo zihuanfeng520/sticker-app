@@ -187,7 +187,8 @@ class MediaScanner(
                                 mime = typeInfo.mime,
                                 sizeBytes = entry.sizeBytes,
                                 lastModified = entry.lastModified,
-                                indexedAt = now
+                                indexedAt = now,
+                                isFavorite = existingFile?.isFavorite ?: false
                             )
                             filesToUpsert.add(entity)
                         }

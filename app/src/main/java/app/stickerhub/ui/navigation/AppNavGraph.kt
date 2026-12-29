@@ -241,8 +241,8 @@ fun AppNavGraph(
                     onOpenFolder = { targetFolderId ->
                         navController.navigate(Routes.browse(targetFolderId))
                     },
-                    onOpenViewer = { scopeFolderId, query, kind, index ->
-                        navController.navigate(Routes.viewerSearch(scopeFolderId, query, kind, index))
+                    onOpenViewer = { scopeFolderId, query, kind, favoritesOnly, index ->
+                        navController.navigate(Routes.viewerSearch(scopeFolderId, query, kind, favoritesOnly, index))
                     }
                 )
             }
@@ -331,6 +331,10 @@ fun AppNavGraph(
                         nullable = true
                         defaultValue = null
                     },
+                    navArgument("fav") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
                     navArgument("index") {
                         type = NavType.IntType
                         defaultValue = 0
@@ -341,10 +345,11 @@ fun AppNavGraph(
                 val folderId = entry.arguments?.getString("folderId")?.toLongOrNull()
                 val query = entry.arguments?.getString("query")?.let { Uri.decode(it) }
                 val kind = entry.arguments?.getString("kind")
+                val favoritesOnly = entry.arguments?.getBoolean("fav") ?: false
                 val index = entry.arguments?.getInt("index") ?: 0
 
                 val vm: ViewerViewModel = viewModel(
-                    factory = ViewerViewModel.factory(container, source, folderId, query, kind, index)
+                    factory = ViewerViewModel.factory(container, source, folderId, query, kind, favoritesOnly, index)
                 )
                 ViewerScreen(
                     viewModel = vm,

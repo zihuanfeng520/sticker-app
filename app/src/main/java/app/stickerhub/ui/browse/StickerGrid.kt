@@ -48,6 +48,7 @@ fun StickerGrid(
     onFolderLongClick: (FolderWithPreview) -> Unit,
     onFileClick: (index: Int, file: MediaFileEntity) -> Unit,
     onFileLongClick: (file: MediaFileEntity) -> Unit,
+    onToggleFavorite: (file: MediaFileEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -112,6 +113,8 @@ fun StickerGrid(
                     animateGif = animateGif,
                     selectionMode = selectionMode,
                     isSelected = file.id in selectedIds,
+                    isFavorite = file.isFavorite,
+                    onToggleFavorite = { onToggleFavorite(file) },
                     onClick = { onFileClick(index, file) },
                     onLongClick = { onFileLongClick(file) },
                     modifier = Modifier.animateItem(

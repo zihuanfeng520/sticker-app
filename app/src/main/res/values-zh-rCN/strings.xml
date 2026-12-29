@@ -31,6 +31,8 @@
     <string name="action_stop_sync">取消同步</string>
     <string name="action_add_repo">添加仓库</string>
     <string name="action_refresh">刷新</string>
+    <string name="action_favorite">加入收藏</string>
+    <string name="action_favorited">已收藏</string>
 
     <!-- Setup -->
     <string name="setup_title">选择表情根目录</string>
@@ -120,6 +122,7 @@
     <string name="search_scope_all">全部文件夹</string>
     <string name="search_scope_current">当前文件夹</string>
     <string name="search_filter_all">全部</string>
+    <string name="search_filter_favorite">收藏</string>
     <string name="search_filter_image">图片</string>
     <string name="search_filter_gif">动图</string>
     <string name="search_filter_video">视频</string>
@@ -230,8 +233,8 @@
     <string name="settings_sync_mode_keep_local_desc">仅新增与更新表情；远程删除的表情仍保留在手机本地</string>
     <string name="settings_sync_mode_mirror">同步仓库现有表情（同多同少）</string>
     <string name="settings_sync_mode_mirror_desc">与当前仓库内容保持一致；远程删除时同步从手机移除，缺失项目也会补回</string>
-    <string name="settings_sync_on_launch">打开应用时自动同步</string>
-    <string name="settings_sync_on_launch_summary">每次打开应用自动在后台按当前模式同步所有已订阅仓库</string>
+    <string name="settings_sync_on_launch">启动时自动检测表情变化并更新</string>
+    <string name="settings_sync_on_launch_summary">开启后每次启动自动扫描本地并同步已订阅仓库；关闭则需手动刷新或同步</string>
     <string name="settings_wifi_only">仅在 Wi-Fi 下下载</string>
     <string name="settings_wifi_only_summary">避免使用移动网络下载大量表情</string>
     <string name="settings_auto_sync">后台自动同步</string>
@@ -246,6 +249,16 @@
     <string name="settings_language_ja">日本語</string>
     <string name="settings_about">关于 StickerHub</string>
     <string name="settings_version">版本 %1$s</string>
+    <string name="settings_auto_check_update">启动时自动检查新版本</string>
+    <string name="settings_auto_check_update_summary">打开应用时自动检测 GitHub Releases 是否有新版本</string>
+    <string name="settings_check_update_now">检查更新</string>
+    <string name="update_checking">正在检查更新</string>
+    <string name="update_up_to_date">当前已是最新版本</string>
+    <string name="update_check_failed">检查更新失败，请稍后重试</string>
+    <string name="update_available_title">发现新版本 %1$s</string>
+    <string name="update_version_compare">当前版本 v%1$s，最新版本 %2$s</string>
+    <string name="update_later">稍后提醒</string>
+    <string name="update_download">前往下载</string>
 
     <!-- Notifications -->
     <string name="notif_channel_sync_progress_name">同步进度</string>

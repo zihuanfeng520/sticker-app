@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.stickerhub.AppContainer
 import app.stickerhub.R
+import app.stickerhub.data.github.AppUpdateCheckResult
+import app.stickerhub.data.github.AppUpdateInfo
 import app.stickerhub.data.saf.RootFolderInfo
 import app.stickerhub.data.saf.RootValidationResult
 import app.stickerhub.data.settings.AppSettings
@@ -30,7 +32,9 @@ data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val rootFolder: RootFolderInfo? = null,
     val cacheSizeBytes: Long = 0L,
-    val isScanning: Boolean = false
+    val isScanning: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null
 )
 
 class SettingsViewModel(
@@ -38,6 +42,8 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     private val cacheSizeBytes = MutableStateFlow(0L)
+    private val isCheckingUpdate = MutableStateFlow(false)
+    private val availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
 
     private val _snackbarMessage = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
     val snackbarMessage: SharedFlow<UiText> = _snackbarMessage.asSharedFlow()
@@ -46,13 +52,16 @@ class SettingsViewModel(
         container.settingsStore.settingsFlow,
         container.rootFolderStore.rootFolderFlow,
         cacheSizeBytes,
-        container.stickerRepository.scanProgress
-    ) { settings, root, cacheBytes, scan ->
+        container.stickerRepository.scanProgress,
+        combine(isCheckingUpdate, availableUpdate) { checking, update -> checking to update }
+    ) { settings, root, cacheBytes, scan, (checking, update) ->
         SettingsUiState(
             settings = settings,
             rootFolder = root,
             cacheSizeBytes = cacheBytes,
-            isScanning = scan.isScanning
+            isScanning = scan.isScanning,
+            isCheckingUpdate = checking,
+            availableUpdate = update
         )
     }.stateIn(
         scope = viewModelScope,
@@ -145,6 +154,35 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.settingsStore.setSyncOnLaunch(enabled)
         }
+    }
+
+    fun setAutoCheckAppUpdate(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settingsStore.setAutoCheckAppUpdate(enabled)
+        }
+    }
+
+    fun checkForUpdatesNow() {
+        if (isCheckingUpdate.value) return
+        viewModelScope.launch {
+            isCheckingUpdate.value = true
+            when (val res = container.appUpdateChecker.checkLatestRelease()) {
+                is AppUpdateCheckResult.UpdateAvailable -> {
+                    availableUpdate.value = res.info
+                }
+                AppUpdateCheckResult.UpToDate -> {
+                    _snackbarMessage.tryEmit(UiText.StringResText(R.string.update_up_to_date))
+                }
+                AppUpdateCheckResult.Error -> {
+                    _snackbarMessage.tryEmit(UiText.StringResText(R.string.update_check_failed))
+                }
+            }
+            isCheckingUpdate.value = false
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        availableUpdate.value = null
     }
 
     fun clearCache() {

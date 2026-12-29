@@ -2,6 +2,7 @@ package app.stickerhub
 
 import android.content.Context
 import app.stickerhub.data.db.AppDatabase
+import app.stickerhub.data.github.AppUpdateChecker
 import app.stickerhub.data.github.GitHubClient
 import app.stickerhub.data.github.TokenCipher
 import app.stickerhub.data.repository.RepoRepository
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
 
     val tokenCipher: TokenCipher by lazy { TokenCipher() }
     val gitHubClient: GitHubClient by lazy { GitHubClient() }
+    val appUpdateChecker: AppUpdateChecker by lazy { AppUpdateChecker() }
     val syncNotifications: SyncNotifications by lazy { SyncNotifications(appContext) }
     val syncScheduler: SyncScheduler by lazy {
         SyncScheduler(appContext, database.repoDao(), settingsStore)

@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -26,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +83,8 @@ fun StickerThumbnail(
     animateGif: Boolean,
     selectionMode: Boolean,
     isSelected: Boolean,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -99,6 +105,12 @@ fun StickerThumbnail(
         targetValue = if (isSelected) 1f else 0.8f,
         animationSpec = Motion.selectionPopSpring(reducedMotion),
         label = "thumbCheckScale"
+    )
+
+    val heartScale by animateFloatAsState(
+        targetValue = if (isFavorite) 1f else 0.9f,
+        animationSpec = Motion.selectionPopSpring(reducedMotion),
+        label = "thumbHeartScale"
     )
 
     val previewSupported = remember(fileName) {
@@ -241,7 +253,7 @@ fun StickerThumbnail(
             MediaKind.IMAGE -> Unit
         }
 
-        // Multi-select check indicator (top-end)
+        // Top-end overlay: selection check in multi-select mode, or favorite heart badge in browse/search
         if (selectionMode) {
             Box(
                 modifier = Modifier
@@ -265,6 +277,51 @@ fun StickerThumbnail(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        } else if (onToggleFavorite != null) {
+            // Crisp white pill badge: outline charcoal heart when off, Apple Red filled heart when favorited
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(36.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleFavorite()
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .graphicsLayer {
+                            scaleX = heartScale
+                            scaleY = heartScale
+                        }
+                        .clip(CircleShape)
+                        .background(
+                            if (isFavorite) Color.White.copy(alpha = 0.94f)
+                            else Color.White.copy(alpha = 0.88f)
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = Color.Black.copy(alpha = 0.10f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.action_favorited else R.string.action_favorite
+                        ),
+                        tint = if (isFavorite) Color(0xFFFF3B30) else Color(0xFF3A3A42),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }

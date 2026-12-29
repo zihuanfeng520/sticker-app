@@ -63,6 +63,7 @@ data class AppSettings(
     val autoSyncInterval: AutoSyncInterval = AutoSyncInterval.OFF,
     val syncMode: SyncMode = SyncMode.KEEP_LOCAL,
     val syncOnLaunch: Boolean = false,
+    val autoCheckAppUpdate: Boolean = true,
     val recentSearches: List<String> = emptyList()
 )
 
@@ -81,6 +82,7 @@ class SettingsStore(private val context: Context) {
         val AUTO_SYNC = stringPreferencesKey("auto_sync")
         val SYNC_MODE = stringPreferencesKey("sync_mode")
         val SYNC_ON_LAUNCH = booleanPreferencesKey("sync_on_launch")
+        val AUTO_CHECK_APP_UPDATE = booleanPreferencesKey("auto_check_app_update")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
     }
 
@@ -96,6 +98,7 @@ class SettingsStore(private val context: Context) {
             autoSyncInterval = prefs[Keys.AUTO_SYNC]?.let { parseEnum(it, AutoSyncInterval.OFF) } ?: AutoSyncInterval.OFF,
             syncMode = prefs[Keys.SYNC_MODE]?.let { parseEnum(it, SyncMode.KEEP_LOCAL) } ?: SyncMode.KEEP_LOCAL,
             syncOnLaunch = prefs[Keys.SYNC_ON_LAUNCH] ?: false,
+            autoCheckAppUpdate = prefs[Keys.AUTO_CHECK_APP_UPDATE] ?: true,
             recentSearches = decodeRecentSearches(prefs[Keys.RECENT_SEARCHES])
         )
     }
@@ -138,6 +141,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setSyncOnLaunch(enabled: Boolean) {
         dataStore.edit { it[Keys.SYNC_ON_LAUNCH] = enabled }
+    }
+
+    suspend fun setAutoCheckAppUpdate(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_CHECK_APP_UPDATE] = enabled }
     }
 
     suspend fun addRecentSearch(query: String) {
