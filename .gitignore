@@ -1,0 +1,40 @@
+# Android / Gradle build outputs and caches
+*.iml
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Machine-specific paths and IDE settings
+local.properties
+.idea/
+.navigation/
+.DS_Store
+Thumbs.db
+
+# Compiled binaries, installers, and archives (publish via GitHub Releases)
+*.apk
+*.aab
+*.ap_
+*.dex
+*.exe
+*.msi
+*.zip
+*.7z
+*.dmg
+*.AppImage
+
+# Secrets, signing keys, logs, and local user data
+*.jks
+*.keystore
+.env
+.env.*
+*.log
+*.vault
+data/
+settings.json
+memory.json
+memory_index.db
